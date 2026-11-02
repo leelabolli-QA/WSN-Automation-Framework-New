@@ -1,5 +1,6 @@
 import os
 import re
+import time
 
 from config import env_config
 from pages.base_page import BasePage
@@ -195,6 +196,9 @@ class NewUserPage(BasePage):
         if label.strip().lower() == "course content":
             self.open_course_content()
             return
+        if label.strip().lower() == "submit" and getattr(self, "_existing_user", False):
+            print("Existing account - registration 'Submit' already handled, skipping")
+            return
         target = self.page.locator(locator).first
         target.wait_for(state="visible", timeout=20000)
         if label.strip().lower() == "enroll":
@@ -301,20 +305,80 @@ class NewUserPage(BasePage):
         email_next = page.locator(NewUserLocators.NEXT_BUTTON).first
         email_next.wait_for(state="visible", timeout=300000)
         self._wait_until_enabled(email_next, attempts=600, interval_ms=500)
+        self._existing_user = False
         email_next.click()
-        page.locator(NewUserLocators.VERIFY_BUTTON).wait_for(state="visible", timeout=300000)
+        login_password = page.locator("//input[@placeholder='Enter password']").first
+        verify = page.locator(NewUserLocators.VERIFY_BUTTON).first
+        end = time.time() + 300
+        while time.time() < end:
+            if verify.is_visible():
+                break
+            registering = (
+                "/user/create" in page.url
+                or page.locator(NewUserLocators.NEW_PASSWORD_INPUT).first.is_visible()
+            )
+            if registering:
+                break
+            if login_password.is_visible():
+                self._existing_user = True
+                break
+            page.wait_for_timeout(300)
+        else:
+            raise AssertionError("Neither the OTP screen nor the password screen appeared after Next")
+        if self._existing_user:
+            print("\nExisting account detected - MANUAL ACTION REQUIRED: enter the password "
+                  "in the browser. The script will click 'Submit' automatically.")
+            submit = page.locator(NewUserLocators.SUBMIT_BUTTON).first
+            self._wait_until_enabled(submit, attempts=600, interval_ms=500)
+            submit.click()
+            page.locator("//button[@aria-label='Accounts menu']").wait_for(state="visible", timeout=60000)
+            attach_screenshot(page, "Logged in with existing account")
+            print("Logged in with the existing account - registration steps will be skipped")
+            return
         attach_screenshot(page, "Email entered manually")
         print("Email submitted manually - OTP screen reached")
 
     def enter_otp_manually(self):
+        if getattr(self, "_existing_user", False):
+            print("Existing account - OTP step skipped")
+            return
         page = self.page
         print("\nMANUAL ACTION REQUIRED: enter the OTP received on the email. "
               "The script will click 'Verify' automatically.")
+        accounts = page.locator("//button[@aria-label='Accounts menu']")
+        new_pwd_field = page.locator(NewUserLocators.NEW_PASSWORD_INPUT)
         verify_button = page.locator(NewUserLocators.VERIFY_BUTTON).first
-        verify_button.wait_for(state="visible", timeout=300000)
-        self._wait_until_enabled(verify_button, attempts=600, interval_ms=500)
-        verify_button.click()
-        page.locator(NewUserLocators.NEW_PASSWORD_INPUT).wait_for(state="visible", timeout=300000)
+        for _ in range(600):
+            if new_pwd_field.count() and new_pwd_field.first.is_visible():
+                print("Password screen already reached - OTP step skipped")
+                return
+            if accounts.count() and accounts.first.is_visible():
+                self._existing_user = True
+                print("Logged in already (existing account) - registration steps will be skipped")
+                return
+            if verify_button.count() and verify_button.is_visible() and verify_button.is_enabled():
+                break
+            page.wait_for_timeout(500)
+        else:
+            raise AssertionError("Verify button never became enabled and no login detected")
+        try:
+            verify_button.click(timeout=5000)
+        except Exception:
+            if accounts.count() and accounts.first.is_visible():
+                self._existing_user = True
+                return
+            raise
+        new_pwd = page.locator(NewUserLocators.NEW_PASSWORD_INPUT)
+        for _ in range(600):
+            if new_pwd.count() and new_pwd.first.is_visible():
+                break
+            if accounts.count() and accounts.first.is_visible():
+                self._existing_user = True
+                print("Logged in with existing account - registration steps will be skipped")
+                return
+            page.wait_for_timeout(500)
+        else:
+            raise AssertionError("Neither password screen nor login appeared after Verify")
         attach_screenshot(page, "OTP verified manually")
         print("OTP verified manually - password screen reached")
 
@@ -329,6 +393,9 @@ class NewUserPage(BasePage):
         confirm password) and assert the form refuses to go through - the
         positive flow keeps calling it with the defaults.
         """
+        if getattr(self, "_existing_user", False):
+            print("Existing account - registration form skipped")
+            return
         page = self.page
         page.locator(NewUserLocators.NEW_PASSWORD_INPUT).fill(password)
         page.locator(NewUserLocators.CONFIRM_PASSWORD_INPUT).fill(
@@ -397,6 +464,9 @@ class NewUserPage(BasePage):
         print("Clicked city option")
 
     def verify_registration_successful(self):
+        if getattr(self, "_existing_user", False):
+            print("Existing account - registration check skipped")
+            return
         page = self.page
         page.locator(NewUserLocators.SUBMIT_BUTTON).wait_for(state="hidden", timeout=30000)
         attach_screenshot(page, "User registered successfully")

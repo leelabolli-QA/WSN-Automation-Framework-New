@@ -71,6 +71,16 @@ def step_select_arts_and_design_option(context):
     _student_ca_page(context).select_arts_and_design_option()
 
 
+@then('user selects the "{card_name}" card and then select the first option ({option_name}) checkboxes from the list and click on the save button')
+def step_select_passion_card_single_option(context, card_name, option_name):
+    _student_ca_page(context).select_passion_card_and_options(card_name, [option_name])
+
+
+@then('user selects the "{card_name}" card and then select the first 2 options({option1}, {option2}) checkboxe from the list and click on the save button')
+def step_select_passion_card_two_options(context, card_name, option1, option2):
+    _student_ca_page(context).select_passion_card_and_options(card_name, [option1, option2])
+
+
 @then("user clicks review passions preferences")
 def step_click_review_passions_preferences(context):
     _student_ca_page(context).click_review_passions_preferences()
@@ -319,3 +329,115 @@ def step_validate_saved_roles_page(context):
 @then("user validates the about page details")
 def step_validate_about_page_details(context):
     _student_ca_page(context).validate_about_page_content()
+
+
+# ----------------------------------------------------------------------
+# Role detail page
+# ----------------------------------------------------------------------
+@then("user opens the first recommended role")
+def step_open_first_recommended_role(context):
+    _student_ca_page(context).open_first_recommended_role()
+
+
+@then("user validates the role detail tabs")
+def step_validate_role_detail_tabs(context):
+    _student_ca_page(context).validate_role_detail_tabs()
+
+
+@then("user validates the job description of the role")
+def step_validate_job_description(context):
+    _student_ca_page(context).validate_job_description()
+
+
+@then("user expands all job information sections")
+def step_expand_all_job_information_sections(context):
+    _student_ca_page(context).expand_all_job_information_sections()
+
+
+@then("user opens the career pathways tab and validates the pathways")
+def step_validate_career_pathways(context):
+    _student_ca_page(context).validate_career_pathways()
+
+
+@then("user opens the personal traits tab and validates the traits")
+def step_validate_personal_traits(context):
+    _student_ca_page(context).validate_personal_traits()
+
+
+@then("user opens the employers tab and validates the potential employers")
+def step_validate_potential_employers(context):
+    _student_ca_page(context).validate_potential_employers()
+
+
+@then("user validates the availability and salary details of the role")
+def step_validate_availability_and_salary(context):
+    _student_ca_page(context).validate_availability_and_salary()
+
+
+@then("user validates the skill centres section of the role")
+def step_validate_skill_centres(context):
+    _student_ca_page(context).validate_skill_centres()
+
+
+# ----------------------------------------------------------------------
+# Fresh-user flow: character pick, profile-setup questionnaire, job-sector
+# picks and logout.
+# ----------------------------------------------------------------------
+@then('user clicks on one pick male character image for 1 turn and female character image for next turn in the "Pick a character to begin" popup')
+def step_pick_character_male_then_female(context):
+    _student_ca_page(context).pick_character_male_then_female()
+
+
+@then("user answers all the questionnaire questions until the profile setup is completed")
+def step_answer_all_questionnaire_questions_until_profile_complete(context):
+    _student_ca_page(context).answer_all_questionnaire_questions_until_profile_complete()
+
+
+@then("user clicks on pick roles card if it's clickable or else wait for few seconds so it will close automatically")
+def step_click_pick_roles_card(context):
+    _student_ca_page(context).click_pick_roles_card()
+
+
+@then("user clicks on got it button")
+def step_click_got_it_button(context):
+    _student_ca_page(context).click_got_it_button()
+
+
+@then("user clicks on firstjob role and clicks on like image button and clicks on first save button")
+def step_click_first_jobrole_like_and_save(context):
+    _student_ca_page(context).click_first_jobrole_like_and_save()
+
+
+@then("user clicks on first back button")
+def step_click_first_back_button(context):
+    _student_ca_page(context).click_first_back_button()
+
+
+@then("user clicks on secondjob role and clicks on second save button")
+def step_click_second_jobrole_and_save(context):
+    _student_ca_page(context).click_second_jobrole_and_save()
+
+
+@then("user clicks on second back button")
+def step_click_second_back_button(context):
+    _student_ca_page(context).click_second_back_button()
+
+
+@then("user clicks on thirdjob role and clicks on third save button")
+def step_click_third_jobrole_and_save(context):
+    _student_ca_page(context).click_third_jobrole_and_save()
+
+
+@then("user clicks on third back button")
+def step_click_third_back_button(context):
+    _student_ca_page(context).click_third_back_button()
+
+
+@then("user validates the feedback popup and clicks on mca stars button and clicks on next button and closes the popup")
+def step_validate_and_close_feedback_popup(context):
+    _student_ca_page(context).validate_and_close_feedback_popup_if_present()
+
+
+@then("user clicks on profile icon and clicks on logout button")
+def step_click_profile_icon_and_logout(context):
+    _student_ca_page(context).click_profile_icon_and_logout()

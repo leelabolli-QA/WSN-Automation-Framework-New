@@ -7,6 +7,7 @@ stray tab, a logged-out session or even a crashed browser tab.
 """
 
 import os
+import re
 
 from playwright.sync_api import sync_playwright
 
@@ -54,10 +55,14 @@ def _is_newuser_only_run(context):
     flow, so they must not go through the shared persona pre-login (which
     assumes an existing, already-verified account).
     """
-    paths = getattr(context.config, "paths", None) or []
+    paths = [re.split(r":\d+$", str(p))[0] for p in (getattr(context.config, "paths", None) or [])]
     return bool(paths) and all(
         "newuser" in os.path.basename(p).lower()
-        or os.path.basename(p).lower() == "student_ca.feature"
+        or os.path.basename(p).lower() in (
+            "student_ca.feature",
+            "student_hps.feature",
+            "student_b2c&try_selfserve.feature",
+        )
         for p in paths
     )
 
@@ -292,6 +297,12 @@ def before_scenario(context, scenario):
     if getattr(context, "skip_shared_login", False):
         if getattr(context, "student_ca_newuser_run", False):
             page = _page(context)
+            # Behave clears scenario-scoped context values between scenarios.
+            # Keep the post-passions character popup on the Career Advisor page
+            # instead of sending the next setup scenario back to the dashboard.
+            if "/career-advisor/" in page.current_url():
+                _start_tracing(context)
+                return
             ca_url = getattr(context, "student_ca_url", None)
             if getattr(context, "student_ca_flow_started", False):
                 if ca_url and "/career-advisor/" not in page.current_url():

@@ -25,6 +25,8 @@ $python = Join-Path $root "venv\Scripts\python.exe"
 $defaultFeatures = @{
     "faculty" = ".\features\faculty_all.feature"
     "student" = ".\features\student.feature"
+    "newuser_student"=".\features\student_CA.feature"
+    "newuser_student2"=".\features\student_HPS.feature"
     "mentor"  = ".\features\mentor.feature"
     "rm"      = ".\features\rm_all.feature"
 }

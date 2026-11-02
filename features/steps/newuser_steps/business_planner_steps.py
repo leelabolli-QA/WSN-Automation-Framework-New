@@ -11,6 +11,8 @@ flow is active (BusinessPlannerPage.is_active()).
 
 from behave import given, when, then
 
+import os
+
 from pages.Newuser.business_planner_page import BusinessPlannerPage
 from utils.config import Config
 from utils.helpers import attach_screenshot
@@ -41,6 +43,14 @@ def _flow_page(context):
     active flow is all the shared definitions need.
     See ThinkActivityPage.activate().
     """
+    # student_HPS.feature reuses the same "the user clicks on the ... tab"
+    # wording, so its page object is routed to here by feature file name.
+    feature_file = os.path.basename(getattr(getattr(context, "feature", None), "filename", "") or "")
+    if feature_file.lower() == "student_hps.feature":
+        from pages.Newuser.student_HPS_page import StudentHPSPage
+        if getattr(context, "student_hps_page", None) is None:
+            context.student_hps_page = StudentHPSPage(context.page)
+        return context.student_hps_page
     # Tolerated while the Do-LTI page object/locators are still being written:
     # an unimportable DoLtiPage just means that flow cannot be the active one,
     # and the BusinessPlanner / Dev-Think scenarios must still route normally.

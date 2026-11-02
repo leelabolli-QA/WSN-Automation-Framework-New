@@ -3,10 +3,10 @@ from pages.base_page import LONG_TIMEOUT, SHORT_TIMEOUT
 from pages.student_persona.student_persona_page import CARD_TIMEOUT, StudentPersonaPage
 from utils.logger import log
 
-# The mentor the Career Buddy scenario books with. "Anand" exists on prod;
-# on dev this account is absent, so a dev run needs a mentor that exists there
-# (e.g. "Leela") or the search returns no mentors at all.
-MENTOR_NAME = "Divya"
+# Mentor names searched in order; the first that returns a mentor is booked.
+MENTOR_NAMES = ["Divya", "Leela", "Test"]
+# Set by the search step to the first name from MENTOR_NAMES that lists a mentor.
+_selected_mentor = {"name": None}
 SESSION_OUTCOME = "I need help in identifying right path"
 
 
@@ -78,25 +78,34 @@ class CareerBuddyPage(StudentPersonaPage):
     # Mentor profile
     # ------------------------------------------------------------------
     def search_mentor_and_fill_details(self):
-        """Search the mentor listing for the scenario's mentor."""
+        """Try each name in MENTOR_NAMES and keep the first one that lists a mentor."""
         self.validate_visible(CareerBuddyLocators.MENTOR_CARD, "mentor listing", timeout=30000)
-        self.enter_text(CareerBuddyLocators.SEARCH_MENTORS_INPUT, MENTOR_NAME,
-                        "mentor search box")
-        self.pause(3000)
-        assert self.count(CareerBuddyLocators.MENTOR_CARD) > 0, (
-            f"Searching for mentor '{MENTOR_NAME}' returned no results - check the mentor "
-            f"exists on this environment and matches the filters the scenario applied")
+        _selected_mentor["name"] = None
+        for name in MENTOR_NAMES:
+            self.enter_text(CareerBuddyLocators.SEARCH_MENTORS_INPUT, name,
+                            "mentor search box")
+            self.pause(3000)
+            if self.count(CareerBuddyLocators.MENTOR_CARD) > 0:
+                _selected_mentor["name"] = name
+                log.info("Mentor search '%s' returned results - using it", name)
+                return
+            log.info("Mentor search '%s' returned no results - trying the next name", name)
+        raise AssertionError(
+            f"None of the mentor searches {MENTOR_NAMES} returned results - check the "
+            f"mentors exist on this environment and match the filters the scenario applied")
 
     def click_recommended_mentor_card(self):
-        """Open the searched mentor's profile from the filtered listing."""
+        """Open the first mentor's profile from the filtered listing."""
+        name = _selected_mentor["name"]
+        assert name, "No mentor search succeeded in the previous step"
         self.validate_visible(CareerBuddyLocators.MENTOR_CARD,
-                              f"mentor card for '{MENTOR_NAME}'", timeout=25000)
+                              f"mentor card for '{name}'", timeout=25000)
         listed = self.get_text(CareerBuddyLocators.MENTOR_NAME)
-        assert MENTOR_NAME.lower() in listed.lower(), (
-            f"Search for '{MENTOR_NAME}' listed '{listed}' instead")
+        assert name.lower() in listed.lower(), (
+            f"Search for '{name}' listed '{listed}' instead")
         self.click(CareerBuddyLocators.VIEW_PROFILE_BUTTON,
-                   f"View Profile for '{MENTOR_NAME}'", timeout=CARD_TIMEOUT)
-        log.info("Opened the mentor profile for '%s'", MENTOR_NAME)
+                   f"View Profile for '{name}'", timeout=CARD_TIMEOUT)
+        log.info("Opened the mentor profile for '%s'", listed)
 
     def validate_sector_jobrole_language_details(self):
         self.validate_visible(CareerBuddyLocators.VALIDATE_SECTORS_HEADER,
@@ -113,9 +122,10 @@ class CareerBuddyPage(StudentPersonaPage):
         self.click(CareerBuddyLocators.BOOK_SESSION_BUTTON, "Book Session button",
                    timeout=CARD_TIMEOUT)
 
-    def select_available_date_and_slot(self):
-        """Pick the first calendar date that actually exposes a time slot."""
-        self.wait_for_visible(CareerBuddyLocators.AVAILABLE_SELECT_DATE, timeout=CARD_TIMEOUT)
+    def _pick_slot_on_current_profile(self):
+        """Click the first date exposing a slot; return False if none has one."""
+        if not self.is_visible(CareerBuddyLocators.AVAILABLE_SELECT_DATE, timeout=CARD_TIMEOUT):
+            return False
         dates = self.page.locator(CareerBuddyLocators.AVAILABLE_SELECT_DATE)
 
         for index in range(dates.count()):
@@ -123,10 +133,44 @@ class CareerBuddyPage(StudentPersonaPage):
             if self.is_visible(CareerBuddyLocators.SLOT_BUTTON, timeout=SHORT_TIMEOUT):
                 log.info("Slots found on date index %d", index)
                 self.click(CareerBuddyLocators.SLOT_BUTTON, "available time slot")
-                return
+                return True
             log.info("No slots on date index %d - trying the next date", index)
+        return False
 
-        raise AssertionError("No available slots found on any date in the calendar")
+    def _back_to_mentor_listing(self):
+        for _ in range(3):
+            if self.is_visible(CareerBuddyLocators.SEARCH_MENTORS_INPUT, timeout=SHORT_TIMEOUT):
+                return
+            self.page.go_back()
+            self.pause(2000)
+        self.validate_visible(CareerBuddyLocators.SEARCH_MENTORS_INPUT, "mentor search box",
+                              timeout=CARD_TIMEOUT)
+
+    def select_available_date_and_slot(self):
+        """Pick a slot; if the mentor has none, retry with the next mentor name."""
+        current = _selected_mentor["name"]
+        if self._pick_slot_on_current_profile():
+            return
+        log.info("Mentor '%s' has no available slots", current)
+
+        remaining = MENTOR_NAMES[MENTOR_NAMES.index(current) + 1:] if current in MENTOR_NAMES else []
+        for name in remaining:
+            self._back_to_mentor_listing()
+            self.enter_text(CareerBuddyLocators.SEARCH_MENTORS_INPUT, name, "mentor search box")
+            self.pause(3000)
+            if self.count(CareerBuddyLocators.MENTOR_CARD) == 0:
+                log.info("Mentor search '%s' returned no results - trying the next name", name)
+                continue
+            _selected_mentor["name"] = name
+            self.click(CareerBuddyLocators.VIEW_PROFILE_BUTTON,
+                       f"View Profile for '{name}'", timeout=CARD_TIMEOUT)
+            self.click_book_session_button()
+            if self._pick_slot_on_current_profile():
+                return
+            log.info("Mentor '%s' has no available slots", name)
+
+        raise AssertionError(
+            f"No available slots found for any mentor in {MENTOR_NAMES}")
 
     def click_session_purpose_and_select_job_search_strategy(self):
         self.validate_visible(CareerBuddyLocators.SESSION_PURPOSE_LABEL, "Session purpose label",
