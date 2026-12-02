@@ -77,6 +77,14 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+For persona Allure reports, install Java and the Allure command-line tool as
+well. Ensure `java` and `allure` are on `PATH`, or set `JAVA_HOME` and
+`ALLURE_HOME` to their installation directories. The runner checks these
+prerequisites before starting the tests.
+The runner also checks for locally installed tools inside
+`.venv/report-tools/allure` and `.venv/report-tools/java`; recreating `.venv`
+removes those local installations.
+
 ### Step 4: Configure the `.env` File
 ```bash
 # Copy the example file
@@ -96,6 +104,15 @@ cp .env.example .env
 ```
 
 After the run completes, reports are generated in the `reports/` folder. Open the HTML report in your browser to see results.
+
+To run a persona and generate Allure, PDF, and executive dashboard reports:
+```powershell
+$env:ENV="dev"; .\.venv\Scripts\python.exe scripts\run_persona_reports.py --persona faculty
+```
+The runner prints the generated paths, including the executive dashboard at
+`reports/html-report/faculty-executive-dashboard.html`. It does not replace the
+dashboard when no scenario results are produced. Results and reports are
+replaced on the next run of the same persona.
 
 ---
 

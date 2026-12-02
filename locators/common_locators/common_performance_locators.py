@@ -1,5 +1,6 @@
 class CommonPerformanceLocators:
     PERFORMANCE_MENU="(//div[@id='Performance'])[1]"
+    DOWNLOAD_STUDENT_LEVEL_REPORT_BUTTON="//button[normalize-space()='Download Student Level Report']"
     VALIDATE_COURSE_PROGRAM_LABEL="//div[text()='Course / Program']"
     SELECT_COURSE_INPUT_FIELD="(//div[@class='ant-select-selection-overflow'])[1]"
     FIRST_COURSE_IN_DROPDOWN="//span[text()=' QA-Emp skill Test-V2-1.0.0']"

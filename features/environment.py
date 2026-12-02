@@ -62,6 +62,7 @@ def _is_newuser_only_run(context):
             "student_ca.feature",
             "student_hps.feature",
             "student_b2c&try_selfserve.feature",
+            "student_ai_planbuilder.feature",
         )
         for p in paths
     )

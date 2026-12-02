@@ -1,0 +1,12 @@
+class JobsConnectLocators:
+    JOBS_CONNECT_MENU="//div[@id='Jobs']"
+    DASHBOARD_SCREEN="(//div[@class='navItemWrapper'])[1]"
+    JOBS_MENU="(//div[@class='navItemWrapper'])[2]"
+    PROFILE_COMPLETION_CARD="//p[normalize-space()='Profile Completion']"
+    STUDENTS_APPLIED_CARD="(//p[normalize-space()='Students Applied'])[1]"
+    APPLICATION_DISTRIBUTION_SECTION="(//div[contains(@class,'dashboard-card')])[3]"
+    LAST_6_MONTHS_OPTION="//span[@class='ant-select-selection-item']"
+    LAST_YEAR_OPTION="(//span[normalize-space()='Last 1 Year'])[1]"
+    DOWNLOAD_REPORT_DROPDOWN="(//span[@class='download-label'])[1]"
+    STUDENT_JOB_APPLICATION_REPORT_OPTION="//span[contains(text(),'Student Job Application Report')]"
+    STUDENT_PROFILE_COMPLETION_REPORT_OPTION="//span[contains(text(),'Student Profile Completion Report')]"

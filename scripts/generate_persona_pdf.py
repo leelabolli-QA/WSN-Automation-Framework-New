@@ -15,7 +15,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 
-def parse_feature(feature_path, exclude_tags=None):
+def parse_feature(feature_path, exclude_tags=None, only_scenario=None):
     scenarios = []
     current = None
     pending_tags = []
@@ -45,6 +45,8 @@ def parse_feature(feature_path, exclude_tags=None):
     if current:
         scenarios.append(current)
 
+    if only_scenario:
+        scenarios = [s for s in scenarios if s["name"] == only_scenario.strip()]
     return scenarios
 
 
@@ -67,8 +69,9 @@ def load_statuses(results_dir):
     return status_map
 
 
-def generate_pdf(persona, feature_path, results_dir, output_pdf, exclude_tags=None, product_version="unknown"):
-    scenarios = parse_feature(feature_path, exclude_tags=exclude_tags)
+def generate_pdf(persona, feature_path, results_dir, output_pdf, exclude_tags=None, product_version="unknown",
+                 scenario=None):
+    scenarios = parse_feature(feature_path, exclude_tags=exclude_tags, only_scenario=scenario)
     status_map = load_statuses(results_dir)
 
     total = len(scenarios)
@@ -180,12 +183,13 @@ def generate_pdf(persona, feature_path, results_dir, output_pdf, exclude_tags=No
 
 def main():
     parser = argparse.ArgumentParser(description="Generate persona-wise comprehensive PDF report")
-    parser.add_argument("--persona", required=True, choices=["student", "faculty", "rm"])
+    parser.add_argument("--persona", required=True, choices=["student", "faculty", "rm", "mentor"])
     parser.add_argument("--feature", required=True, help="Feature file path")
     parser.add_argument("--results", required=True, help="Allure results directory")
     parser.add_argument("--output", required=True, help="Output PDF path")
     parser.add_argument("--exclude-tags", default="", help="Comma-separated tags to exclude from feature parsing")
     parser.add_argument("--product-version", default="unknown", help="Product version to print in report")
+    parser.add_argument("--scenario", default=None, help="Only include this exact scenario name")
     args = parser.parse_args()
 
     exclude_tags = [tag.strip().lstrip("@") for tag in args.exclude_tags.split(",") if tag.strip()]
@@ -196,6 +200,7 @@ def main():
         args.output,
         exclude_tags=exclude_tags,
         product_version=args.product_version,
+        scenario=args.scenario,
     )
     print(f"PDF generated: {args.output}")
 

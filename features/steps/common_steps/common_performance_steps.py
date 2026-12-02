@@ -12,6 +12,13 @@ def step_click_performance_menu(context):
     attach_screenshot(context.page, "Clicked performance menu")
 
 
+@then('common user clicks on the "Download Student Level Report" button and validates the downloaded file if possible')
+def step_download_student_level_report(context):
+    page = CommonPerformancePage(context.page)
+    page.click_download_student_level_report_and_validate()
+    attach_screenshot(context.page, "Validated student level report download if available")
+
+
 @then('common user validate the course program label and clicks on the select course input field and selects  the "{course_name}" from the dropdown')
 def step_validate_course_program_and_select_course(context, course_name):
     page = CommonPerformancePage(context.page)

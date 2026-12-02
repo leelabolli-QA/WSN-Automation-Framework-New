@@ -46,6 +46,10 @@ def _flow_page(context):
     # student_HPS.feature reuses the same "the user clicks on the ... tab"
     # wording, so its page object is routed to here by feature file name.
     feature_file = os.path.basename(getattr(getattr(context, "feature", None), "filename", "") or "")
+    feature_name = getattr(getattr(context, "feature", None), "name", "").lower()
+    if "ai plan builder" in feature_name or "student_ai_planbuilder" in feature_file.lower():
+        from pages.Newuser.student_ai_plan_builder_page import StudentAIPlanBuilderPage
+        return StudentAIPlanBuilderPage(context.page)
     if feature_file.lower() == "student_hps.feature":
         from pages.Newuser.student_HPS_page import StudentHPSPage
         if getattr(context, "student_hps_page", None) is None:

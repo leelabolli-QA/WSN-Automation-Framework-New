@@ -130,7 +130,9 @@ Feature: Faculty Login
    Then common user clicks on the pitch trainer post video arrow icon and validates the heading section and insights table and click on the back arrow
 Scenario: Performance screen validation
   Then common user clicks on the performance menu
+  Then common user clicks on the "Download Student Level Report" button and validates the downloaded file if possible
   Then common user validate the course program label and clicks on the select course input field and selects  the "QA-Emp skill Test-V2-1.0.0" from the dropdown
+  Then common user clicks on the "Download Student Level Report" button and validates the downloaded file if possible
   Then common user validates the risk category label and clicks on the select status input field and clicks on the first status from the dropdown and selects critical
   Then common user validates the batch status label and clicks on the select batch input field and select batch status as active
   Then common user clicks on the batch details row option and validates certification status label

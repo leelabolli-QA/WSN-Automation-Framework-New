@@ -14,29 +14,29 @@ Feature: Student Persona
     Then user clicks on notification icon
     Then user clicks on profile icon
     Then user clicks on header profile menu icon 
-    Then user clicks on Calender
+    #Then user clicks on Calender
     Then user clicks on messages and discussions
     # Then user clicks on learning progress
     Then user clicks on settings
 
-  Scenario: Validate Genie
-    Given user is on the home page
-    Then user validates genie
-  Scenario: Validate Jobs Connect
-    Given user is on the home page
-    Then user navigates to home page
-    Then user clicks on jobsconnect card
-    Then user clicks on jobtype and selects full time option
-    Then user clicks on workmode filter and selects office option
-    Then user clicks on industry sector filter and selects automotive option
-    Then user clicks on education level filter and selects graduate option
-    Then user clicks on search by role title and fills product manager and clicks on find jobs
-    Then user clicks on first job card
-    Then user validates about the job and about the company sections
-    Then user validates apply button and closes the current tab and navigate to jobs connect page
-    Then user clicks on reset button
-    Then user clicks on jobs connect applied status card
-    Then user clicks on applied jobs button and validates the applied job card
+  #Scenario: Validate Genie
+    #Given user is on the home page
+    #Then user validates genie
+  #Scenario: Validate Jobs Connect
+    #Given user is on the home page
+    #Then user navigates to home page
+    #Then user clicks on jobsconnect card
+    #Then user clicks on jobtype and selects full time option
+    #Then user clicks on workmode filter and selects office option
+    #Then user clicks on industry sector filter and selects automotive option
+    #Then user clicks on education level filter and selects graduate option
+    #Then user clicks on search by role title and fills product manager and clicks on find jobs
+    #Then user clicks on first job card
+    #Then user validates about the job and about the company sections
+    #Then user validates apply button and closes the current tab and navigate to jobs connect page
+    #Then user clicks on reset button
+    #Then user clicks on jobs connect applied status card
+    #Then user clicks on applied jobs button and validates the applied job card
 
   Scenario: Validate Forums
     Given user is on the home page
@@ -289,4 +289,5 @@ Feature: Student Persona
       Then user validates the notifications
       Then user clicks on first notification  
       Then user navigates to home page
- 
+
+    

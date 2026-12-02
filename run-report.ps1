@@ -19,7 +19,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
-$python = Join-Path $root "venv\Scripts\python.exe"
+$python = Join-Path $root ".venv\Scripts\python.exe"
+if (-not (Test-Path $python)) { $python = Join-Path $root "venv\Scripts\python.exe" }
+if (-not (Test-Path $python)) { throw "Python environment not found. Create .venv and install requirements.txt." }
 
 # Default feature per persona when not explicitly provided.
 $defaultFeatures = @{
@@ -29,6 +31,7 @@ $defaultFeatures = @{
     "newuser_student2"=".\features\student_HPS.feature"
     "mentor"  = ".\features\mentor.feature"
     "rm"      = ".\features\rm_all.feature"
+    "institute_admin" = ".\features/institute_Admin.feature"
 }
 
 $personaKey = $Persona.ToLower()
@@ -72,8 +75,14 @@ $code = $LASTEXITCODE
 # Executive stakeholder dashboard (self-contained HTML).
 $dashboard = "reports/html-report/$personaKey-executive-dashboard.html"
 $env:PERSONA = $personaKey
-& $python -m utils.executive_report $allureResults $dashboard
-Write-Host "  executive dashboard -> $dashboard" -ForegroundColor DarkCyan
+if (Get-ChildItem -LiteralPath $allureResultsFull -Filter "*-result.json" -ErrorAction SilentlyContinue | Select-Object -First 1) {
+    & $python -m utils.executive_report $allureResults $dashboard
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Write-Host "  executive dashboard -> $dashboard" -ForegroundColor DarkCyan
+} else {
+    Write-Error "No scenario results were produced. Check the Behave output; the existing dashboard was not replaced."
+    exit 1
+}
 
 Write-Host "Done (persona='$personaKey', exit=$code). Report: $htmlReport" -ForegroundColor Green
 exit $code

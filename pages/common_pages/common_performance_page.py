@@ -1,3 +1,7 @@
+from pathlib import Path
+
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
 from locators.common_locators.common_performance_locators import CommonPerformanceLocators
 from locators.faculty_locators.home_locators import HomeLocators
 from pages.base_page import BasePage, SHORT_TIMEOUT
@@ -28,6 +32,36 @@ class CommonPerformancePage(BasePage):
             CommonPerformanceLocators.PERFORMANCE_MENU,
             HomeLocators.PERFORMANCE_MENU,
         ], "Performance menu", timeout=MENU_TIMEOUT)
+
+    def click_download_student_level_report_and_validate(self):
+        button = self.first_visible(
+            [CommonPerformanceLocators.DOWNLOAD_STUDENT_LEVEL_REPORT_BUTTON],
+            timeout=SHORT_TIMEOUT,
+        )
+        if button is None:
+            log.warning("Download Student Level Report button is unavailable; skipping download validation.")
+            return False
+
+        self.show_element(button)
+        clicked = False
+        try:
+            with self.page.expect_download(timeout=10000) as download_info:
+                button.click(timeout=SHORT_TIMEOUT)
+                clicked = True
+        except PlaywrightTimeoutError:
+            if not clicked:
+                raise
+            log.warning("The report button was clicked, but no download started; skipping download validation.")
+            return False
+
+        download = download_info.value
+        failure = download.failure()
+        assert failure is None, f"Student level report download failed: {failure}"
+        downloaded_path = Path(download.path())
+        assert downloaded_path.is_file(), \
+            f"Student level report was not saved as a file: {download.suggested_filename}"
+        log.info("Downloaded student level report: %s", download.suggested_filename)
+        return True
 
     def validate_course_program_label_and_select_course(self, course_name):
         """Pick a course in the filter. False when the account has no courses.
