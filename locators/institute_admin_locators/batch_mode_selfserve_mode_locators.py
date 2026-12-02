@@ -1,4 +1,6 @@
 class BatchModeAndSelfServeModeLocators:
+    INSTITUTE_DROPDOWN="//div[@class='input-row course-select-dropdown']//div[@class='ant-select-selector']"
+    INSTITUTE_OPTION="//div[@class='ant-select-item-option-content']//span[contains(text(),'Test National Skill Training Instititute dev')]"
     INSTITUTE_TITLE="(//div[@class='institute-admin-header-title'])[1]"
     DOWNLOAD_STUDENT_LEVEL_REPORT_BUTTON = "(//button[normalize-space()='Download Student Level Report'])[1]"
 
@@ -33,6 +35,20 @@ class BatchModeAndSelfServeModeLocators:
 
 ####################### SELF SERVE MODE FLOW  ####################
     SELFSERVE_MODE_TOGGLE_BUTTON="(//span[normalize-space()='Self-Serve'])[1]"
+    EXECUTIVE_REPORT_BUTTON="//button[normalize-space()='Executive Report']"
+    INSTITUTE_REPORT_BUTTON="//button[normalize-space()='Institute Report']"
+
+####################### MONTHS FILTER ###########################
+    MONTHS_FILTER_DROPDOWN="(//div[@class='ant-select select-row'])[2]"
+    LAST_MONTH_OPTION="//span[normalize-space()='Last Month']"
+    CUSTOM_RANGE_DROPDOWN="(//div[@class='self-serve-month-custom-toggle'])[1]"
+    START_DATE_FROM_DATEPICKER="(//div[@class='ant-picker-input'])[1]"
+    PREVIOUS_YEAR_ARROW_BUTTON="(//button[contains(text(),'‹')])[1]"
+    FIRST_MONTH="(//span[normalize-space()='Jan'])[1]"
+    THIRD_MONTHS="(//span[normalize-space()='Mar'])[1]"
+    START_DATE_TILL_DATEPICKER="(//div[@class='ant-picker-input'])[2]"
+    APPLY_BUTTON="(//button[normalize-space()='Apply'])[1]"
+
     COURSE_DROPDOWN="(//div[contains(@class,'ant-select-selector')])[1]"
     CLEAR_DROPDOWN="//button[normalize-space()='Clear']"
     OPEN_COURSE_FROM_DROPDOWN="//span[normalize-space()='DEV :: TRY LTI COURSE-Open']"

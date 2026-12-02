@@ -15,6 +15,10 @@ Feature: Institute Admin Login
     Then user goes to the pages dropdown and selects a 25 per page option from the dropdown and waits for the page reload
     Then user goes to the pages dropdown and selects a 50 per page option from the dropdown and waits for the page reload
 
+Scenario: Institute admin Institute list dropdown validations
+    Then user clicks on the institute list dropdown and validates the available options are displayed correctly
+    Then user clicks on this institute "Test National Skill Training Instititute dev" from the dropdown and wait for the page reload
+
 Scenario: Institute Admin Batch mode flow validations
     Then user validates the institute name is displayed correctly
     Then user clicks on the "Download Student Level Report" button and validates the downloaded file if possible
@@ -53,17 +57,36 @@ Scenario: Institute Admin - Batch data validations
 
 Scenario: Institute Admin - Self serve mode flow validations
     Then user scrollup the screen and clicks on the self serve toggle button and switch to self serve mode screen
-    Then waits for the self serve mode screen to be fully loaded
-    Then user clicks on the "Download Student Level Report" button and validates the downloaded file if possible
+    Then waits for the self serve mode screen to be fully loaded 
+    Then the user should be able to view the Self-Serve dashboard with the Executive Report tab selected by default
+    #Then user clicks on the "Download Student Level Report" button and validates the downloaded file if possible
     Then user validates the "Student Enrolment Summary" card and validates the "Total Students Enrolled" count and validates the "Users Enrolled in Courses" count
     Then user validates the "Course Enrolment Summary" card and validates the "Course Enrolments" count and validates the "Course Completion" count and validates the "Microcertificates Generated" count
     Then user validates the "Courses Overview" card and then validates the "Student Enrolment Summary" card and then validates "Score Distribution by Final Score" card
     
 Scenario: Institute Admin - Self serve - specific course data validations
     Then user scroll up the screen and goes to the course dropdown and selects a "DEV :: TRY LTI COURSE-Open" or "Impactful Writing Skills"course from the dropdown
+    #Then user clicks on the "Download Student Level Report" button and validates the downloaded file if possible
+    Then user validates the "Courses Overview" card and then validates the "Student Enrolment Summary" card and then validates "Score Distribution by Final Score" card
+    Then user scroll up the screen and goes to the course dropdown and clicks on the clear button
+
+Scenario: Institute Admin - Self serve mode - individual institute Report validations
+    Then user clicks on the institute report button and validates the institute report screen is displayed correctly
+    Then user should be able to see the by default "Last 6months" pre selected filter in the "month filters"dropdown 
+    Then user clicks on the "Download Student Level Report" button and validates the downloaded file if possible
+    Then user clicks on the "month filters" dropdown and cliks on the "last month" option from the dropdown list
+    Then user clicks on the "Download Student Level Report" button and validates the downloaded file if possible
+    Then user clicks on the "month filters" dropdown and cliks on the "Custom Date Range" dropdown option from the dropdown list
+    Then user should be able to see the "start date from" and "start date till" fields
+    Then user clicks on the "start date from" date picker and then clicks on the previous year arrow 2 times and slect the "first month" from the months list
+    Then user clicks on the "start date till" date picker and then clicks on the "third month" from the months list
+    Then clicks on the Apply button on the custom date range picker and validates the applied date range is reflected correctly
+    Then user waits for the page to load and clicks on the "Download Student Level Report" button and validates the downloaded file if possible
+    Then user goes to the course dropdown and selects a "DEV :: TRY LTI COURSE-Open" or "Impactful Writing Skills"course from the dropdown
     Then user clicks on the "Download Student Level Report" button and validates the downloaded file if possible
     Then user validates the "Courses Overview" card and then validates the "Student Enrolment Summary" card and then validates "Score Distribution by Final Score" card
     Then user scroll up the screen and goes to the course dropdown and clicks on the clear button
+
 
 Scenario: Institute Admin - Jobs connect screen validations
     when the user clicks on the jobs connect menu and lands on the Dashboard screen

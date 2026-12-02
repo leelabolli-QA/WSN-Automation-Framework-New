@@ -134,3 +134,41 @@ class InstituteAdminBatchPage(BasePage):
         if not self.element(Locators.QUIZ_PLUSICON).is_visible():
             self.scroll_to_bottom()
         self.expand_student_activity([(Locators.QUIZ_PLUSICON, "Quiz activity")])
+
+    def validate_executive_report_tab(self):
+        self.validate_visible(Locators.EXECUTIVE_REPORT_BUTTON, "Executive Report button")
+
+    def click_institute_report_button(self):
+        self.click_required([Locators.INSTITUTE_REPORT_BUTTON], "Institute Report button")
+        self.validate_visible(Locators.MONTHS_FILTER_DROPDOWN, "Institute Report screen")
+
+    def validate_month_filter_default(self):
+        self.validate_visible(Locators.MONTHS_FILTER_DROPDOWN, "Month filters dropdown")
+
+    def select_last_month_filter(self):
+        self.click_required([Locators.MONTHS_FILTER_DROPDOWN], "Month filters dropdown")
+        self.click_required([Locators.LAST_MONTH_OPTION], "Last Month option")
+        self.wait_for_load()
+
+    def select_custom_date_range(self):
+        self.click_required([Locators.MONTHS_FILTER_DROPDOWN], "Month filters dropdown")
+        self.click_required([Locators.CUSTOM_RANGE_DROPDOWN], "Custom Date Range option")
+        self.wait_for_load()
+
+    def validate_date_range_fields(self):
+        self.validate_visible(Locators.START_DATE_FROM_DATEPICKER, "Start date from field")
+        self.validate_visible(Locators.START_DATE_TILL_DATEPICKER, "Start date till field")
+
+    def select_start_date_range(self):
+        self.click_required([Locators.START_DATE_FROM_DATEPICKER], "Start date from picker")
+        for _ in range(2):
+            self.click_required([Locators.PREVIOUS_YEAR_ARROW_BUTTON], "Previous year arrow")
+        self.click_required([Locators.FIRST_MONTH], "First month (Jan)")
+
+    def select_end_date_range(self):
+        self.click_required([Locators.START_DATE_TILL_DATEPICKER], "Start date till picker")
+        self.click_required([Locators.THIRD_MONTHS], "Third month (Mar)")
+
+    def apply_date_range(self):
+        self.click_required([Locators.APPLY_BUTTON], "Apply button")
+        self.wait_for_load()

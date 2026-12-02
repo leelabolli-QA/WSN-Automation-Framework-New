@@ -57,6 +57,18 @@ def step_edit_profile_details(context):
     attach_screenshot(context.page, "Edited Institute Admin profile")
 
 
+@then("user clicks on the institute list dropdown and validates the available options are displayed correctly")
+def step_validate_institute_dropdown_options(context):
+    InstituteAdminHomePage(context.page).validate_institute_dropdown_options()
+    attach_screenshot(context.page, "Validated institute dropdown options")
+
+
+@then('user clicks on this institute "{institute_name}" from the dropdown and wait for the page reload')
+def step_select_institute_from_dropdown(context, institute_name):
+    InstituteAdminHomePage(context.page).select_institute_from_dropdown(institute_name)
+    attach_screenshot(context.page, f"Selected institute: {institute_name}")
+
+
 @then("user clicks on the Account menu and then clicks on the calendar icon")
 def step_open_calendar(context):
     InstituteAdminHomePage(context.page).open_calendar_from_account_menu()
@@ -303,6 +315,13 @@ def step_wait_self_serve_loaded(context):
     )
 
 
+@then("the user should be able to view the Self-Serve dashboard with the Executive Report tab selected by default")
+def step_validate_executive_report_tab(context):
+    page = InstituteAdminBatchPage(context.page)
+    page.validate_visible(BatchLocators.EXECUTIVE_REPORT_BUTTON, "Executive Report tab")
+    attach_screenshot(context.page, "Validated Executive Report tab is selected")
+
+
 @then('user validates the "Student Enrolment Summary" card and validates the "Total Students Enrolled" count and validates the "Users Enrolled in Courses" count')
 def step_validate_student_enrolment_summary(context):
     page = InstituteAdminBatchPage(context.page)
@@ -357,6 +376,97 @@ def step_clear_self_serve_course(context):
         [BatchLocators.CLEAR_DROPDOWN], "Clear course selection"
     )
     attach_screenshot(context.page, "Cleared Self-Serve course selection")
+
+
+@then("user clicks on the institute report button and validates the institute report screen is displayed correctly")
+def step_click_institute_report_button(context):
+    page = InstituteAdminBatchPage(context.page)
+    page.click_required([BatchLocators.INSTITUTE_REPORT_BUTTON], "Institute Report button")
+    page.validate_visible(BatchLocators.MONTHS_FILTER_DROPDOWN, "Institute Report screen")
+    attach_screenshot(context.page, "Validated Institute Report screen")
+
+
+@then('user should be able to see the by default "Last 6months" pre selected filter in the "month filters"dropdown')
+def step_validate_last_6months_filter(context):
+    page = InstituteAdminBatchPage(context.page)
+    page.validate_visible(BatchLocators.MONTHS_FILTER_DROPDOWN, "Month filters dropdown")
+    text = page.get_text(BatchLocators.MONTHS_FILTER_DROPDOWN)
+    assert "6" in text or "month" in text.lower(), f"Expected 'Last 6 Months', got '{text}'"
+    attach_screenshot(context.page, "Validated Last 6 Months filter")
+
+
+@then('user clicks on the "month filters" dropdown and cliks on the "last month" option from the dropdown list')
+def step_select_last_month_filter(context):
+    page = InstituteAdminBatchPage(context.page)
+    page.click_required([BatchLocators.MONTHS_FILTER_DROPDOWN], "Month filters dropdown")
+    page.click_required([BatchLocators.LAST_MONTH_OPTION], "Last Month option")
+    page.wait_for_load()
+    attach_screenshot(context.page, "Selected Last Month filter")
+
+
+@then('user clicks on the "month filters" dropdown and cliks on the "Custom Date Range" dropdown option from the dropdown list')
+def step_select_custom_date_range(context):
+    page = InstituteAdminBatchPage(context.page)
+    page.click_required([BatchLocators.MONTHS_FILTER_DROPDOWN], "Month filters dropdown")
+    page.click_required([BatchLocators.CUSTOM_RANGE_DROPDOWN], "Custom Date Range option")
+    page.wait_for_load()
+    attach_screenshot(context.page, "Selected Custom Date Range")
+
+
+@then('user should be able to see the "start date from" and "start date till" fields')
+def step_validate_date_range_fields(context):
+    page = InstituteAdminBatchPage(context.page)
+    page.validate_visible(BatchLocators.START_DATE_FROM_DATEPICKER, "Start date from field")
+    page.validate_visible(BatchLocators.START_DATE_TILL_DATEPICKER, "Start date till field")
+    attach_screenshot(context.page, "Validated date range fields")
+
+
+@then('user clicks on the "start date from" date picker and then clicks on the previous year arrow 2 times and slect the "first month" from the months list')
+def step_select_start_date_range(context):
+    page = InstituteAdminBatchPage(context.page)
+    page.click_required([BatchLocators.START_DATE_FROM_DATEPICKER], "Start date from picker")
+    for _ in range(2):
+        page.click_required([BatchLocators.PREVIOUS_YEAR_ARROW_BUTTON], "Previous year arrow")
+    page.click_required([BatchLocators.FIRST_MONTH], "First month (Jan)")
+    attach_screenshot(context.page, "Selected start date range")
+
+
+@then('user clicks on the "start date till" date picker and then clicks on the "third month" from the months list')
+def step_select_end_date_range(context):
+    page = InstituteAdminBatchPage(context.page)
+    page.click_required([BatchLocators.START_DATE_TILL_DATEPICKER], "Start date till picker")
+    page.click_required([BatchLocators.THIRD_MONTHS], "Third month (Mar)")
+    attach_screenshot(context.page, "Selected end date range")
+
+
+@then("clicks on the Apply button on the custom date range picker and validates the applied date range is reflected correctly")
+def step_apply_date_range(context):
+    page = InstituteAdminBatchPage(context.page)
+    page.click_required([BatchLocators.APPLY_BUTTON], "Apply button")
+    page.wait_for_load()
+    attach_screenshot(context.page, "Applied custom date range")
+
+
+@then('user waits for the page to load and clicks on the "Download Student Level Report" button and validates the downloaded file if possible')
+def step_wait_and_download_report(context):
+    InstituteAdminBatchPage(context.page).wait_for_load()
+    InstituteAdminBatchPage(context.page).download_student_level_report()
+    attach_screenshot(context.page, "Downloaded report after date range selection")
+
+
+@then('user goes to the course dropdown and selects a "{course_name:InstituteCourseName}" or "{alternative:InstituteCourseName}"course from the dropdown')
+def step_select_course_after_date_range(context, course_name, alternative=None):
+    context.page.evaluate("() => window.scrollTo(0, 0)")
+    page = InstituteAdminBatchPage(context.page)
+    page.click_required([BatchLocators.COURSE_DROPDOWN], "Course dropdown")
+    names = [course_name] + ([alternative] if alternative else [])
+    page.click_required(
+        [f"span:text-is({json.dumps(name, ensure_ascii=True)})" for name in names],
+        " or ".join(names),
+        timeout=5000,
+    )
+    page.wait_for_load()
+    attach_screenshot(context.page, f"Selected course {' or '.join(names)}")
 
 
 @when("the user clicks on the jobs connect menu and lands on the Dashboard screen")

@@ -3,6 +3,9 @@ import re
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from locators.common_locators.common_notifications_locators import CommonNotificationLocators
+from locators.institute_admin_locators.batch_mode_selfserve_mode_locators import (
+    BatchModeAndSelfServeModeLocators as BatchLocators,
+)
 from locators.institute_admin_locators.home_locators import HomeLocators
 from pages.base_page import BasePage, LONG_TIMEOUT
 from utils.logger import log
@@ -144,3 +147,19 @@ class InstituteAdminHomePage(BasePage):
     def logout(self):
         self.click_required([HomeLocators.ACCOUNTS_MENU_TRIGGER], "Accounts menu")
         self.click_required([HomeLocators.LOGOUT_BUTTON], "Logout")
+
+    def validate_institute_dropdown_options(self):
+        """Click on institute list dropdown and validate options are displayed"""
+        self.click_required(
+            [BatchLocators.INSTITUTE_DROPDOWN],
+            "Institute list dropdown"
+        )
+        self.validate_visible(
+            BatchLocators.INSTITUTE_OPTION,
+            "Institute dropdown options"
+        )
+
+    def select_institute_from_dropdown(self, institute_name):
+        """Select a specific institute from the dropdown"""
+        self.click_required([BatchLocators.INSTITUTE_OPTION], f"Institute: {institute_name}")
+        self.wait_for_load()
