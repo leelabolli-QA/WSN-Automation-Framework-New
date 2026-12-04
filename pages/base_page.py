@@ -224,6 +224,33 @@ class BasePage:
     # ------------------------------------------------------------------
     # Waiting / synchronisation
     # ------------------------------------------------------------------
+    def wait_for_network_quiet(self, quiet_ms=2000, timeout=15000):
+        """Wait until no new request has started for `quiet_ms`.
+
+        Playwright's "networkidle" load state does not cover requests that a
+        single-page app fires after it has already been reached. Best effort:
+        returns False, without failing, when `timeout` passes first.
+        """
+        requests = []
+
+        def listener(request):
+            requests.append(request)
+
+        self.page.on("request", listener)
+        try:
+            seen, quiet, waited = 0, 0, 0
+            while waited < timeout:
+                self.page.wait_for_timeout(100)
+                waited += 100
+                quiet = quiet + 100 if len(requests) == seen else 0
+                seen = len(requests)
+                if quiet >= quiet_ms:
+                    return True
+            log.debug("Network did not go quiet within %s ms", timeout)
+            return False
+        finally:
+            self.page.remove_listener("request", listener)
+
     def pause(self, milliseconds):
         """Deliberate fixed pause.
 

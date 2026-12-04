@@ -13,6 +13,7 @@ class CommonLoginPage(BasePage):
     """
 
     DEFAULT_TIMEOUT = LONG_TIMEOUT
+    EMAIL_STEP_ATTEMPTS = 3
 
     DISMISS_POPUP_SELECTORS = ["//button[normalize-space()=\"I'll do it later\"]"]
 
@@ -68,6 +69,9 @@ class CommonLoginPage(BasePage):
     def click_continue_with_email(self):
         """Choose the email login option."""
         self.validate_text(self.login_locators.LOGIN_BUTTON, "continue with email")
+        # The sign-in page can re-render shortly after opening, which resets the
+        # form, so let it settle first. `login` retries if it still resets.
+        self.wait_for_network_quiet()
         self.click(self.login_locators.LOGIN_BUTTON, "Continue with Email button")
 
     def login(self, username, password):
@@ -75,10 +79,23 @@ class CommonLoginPage(BasePage):
 
         Credentials are never logged - only the outcome of each stage is.
         """
-        self.enter_text(self.login_locators.USERNAME, username, "email address")
-        self.click_required(self._next_button_selectors(), "Next button", timeout=7000)
+        password_field = None
+        for attempt in range(1, self.EMAIL_STEP_ATTEMPTS + 1):
+            try:
+                # The sign-in form can re-mount while the page is still loading
+                # and fall back to the login-option chooser, dropping the email.
+                if attempt > 1 and self.is_visible(self.login_locators.LOGIN_BUTTON, timeout=2000):
+                    self.click(self.login_locators.LOGIN_BUTTON, "Continue with Email button")
+                self.enter_text(self.login_locators.USERNAME, username, "email address")
+                self.click_required(self._next_button_selectors(), "Next button", timeout=7000)
+                password_field = self.first_visible(self._password_selectors(), timeout=7000)
+            except Exception as error:
+                log.debug("Email step attempt %s failed: %s", attempt, error)
+            if password_field is not None:
+                break
+            log.warning("Password screen not reached (attempt %s of %s)",
+                        attempt, self.EMAIL_STEP_ATTEMPTS)
 
-        password_field = self.first_visible(self._password_selectors(), timeout=7000)
         assert password_field is not None, "Password input is not visible/editable in login flow"
         password_field.fill(password)
         log.info("Entered *** in password field")
