@@ -6,6 +6,7 @@ again after whatever the previous scenario left behind - an open modal, a
 stray tab, a logged-out session or even a crashed browser tab.
 """
 
+import json
 import os
 import re
 
@@ -38,6 +39,19 @@ BROWSER_ARGS = [
     "--use-fake-ui-for-media-stream",      # auto-deny the camera/mic prompt
     "--use-fake-device-for-media-stream",  # use a fake device instead of prompting
 ]
+
+
+# The app looks up the visitor's country on ipapi.co, which rate limits (429)
+# repeated automation runs, so the test browser answers the lookup itself.
+GEO_LOOKUP_URL = "**://ipapi.co/**"
+GEO_LOOKUP_RESPONSE = {
+    "country": "IN",
+    "country_code": "IN",
+    "country_name": "India",
+    "country_calling_code": "+91",
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+}
 
 
 # ----------------------------------------------------------------------------
@@ -78,7 +92,12 @@ def _is_student_ca_newuser_run(context):
 
 def _new_browser_context(context):
     """A browser context with every permission denied and no fixed viewport."""
-    return context.browser.new_context(no_viewport=True, permissions=[])
+    browser_context = context.browser.new_context(no_viewport=True, permissions=[])
+    browser_context.route(GEO_LOOKUP_URL, lambda route: route.fulfill(
+        status=200, content_type="application/json",
+        headers={"Access-Control-Allow-Origin": "*"},
+        body=json.dumps(GEO_LOOKUP_RESPONSE)))
+    return browser_context
 
 
 def _start_tracing(context):
