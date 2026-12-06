@@ -124,7 +124,7 @@ def _login(context, persona):
 
         login_page = CommonLoginPage(context.page, login_locators=CommonLoginLocators)
 
-    login_page.open(Config.BASE_URL)
+    login_page.open(Config.BASE_URL, wait_until="commit")
     login_page.dismiss_popup_if_present()
     login_page.click_get_started()
     login_page.click_continue_with_email()

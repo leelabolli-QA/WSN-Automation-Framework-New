@@ -290,6 +290,7 @@ When the application UI changes:
 |---|---|---|
 | **Locator not found / Element not visible** | UI element changed or locator is outdated | Update the locator in `locators/` folder. Use browser DevTools to find the correct XPath/selector. Re-run the test. |
 | **Login fails / Session expires** | Invalid credentials or session timeout | Check `.env` file has correct credentials for the environment. Verify credentials are active in the application. Check network connectivity. |
+| **Guest page does not load** | The guest page or its services are slow or unavailable | Shared pre-login waits up to 60 seconds for the response and then up to 60 seconds for Get Started. Check the `before_all` error and try the guest URL in a browser. |
 | **Missing dependencies / Import errors** | `requirements.txt` not installed or virtual environment not activated | Run `pip install -r requirements.txt`. Verify `.venv` is activated. |
 | **Script cannot find Python / PowerShell execution policy error** | Python not in PATH or PowerShell script execution disabled | Run PowerShell as Admin. For script policy: `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`. Or run: `powershell -ExecutionPolicy Bypass -File .\run-report.ps1 ...` |
 | **Tests pass locally but fail in CI/CD** | Environment configuration difference or missing credentials | Verify `.env` variables are set in CI/CD pipeline. Check base URLs in `config/config.yaml` match the target environment. |

@@ -1,4 +1,4 @@
-from pages.base_page import BasePage, LONG_TIMEOUT
+from pages.base_page import BasePage, LONG_TIMEOUT, NAVIGATION_TIMEOUT
 from locators.common_locators.common_login_locators import CommonLoginLocators
 from utils.logger import log
 from locators.xpath import UPPER
@@ -53,9 +53,9 @@ class CommonLoginPage(BasePage):
             "//button[@type='submit']",
         ]
 
-    def open(self, url):
+    def open(self, url, wait_until="domcontentloaded"):
         """Navigate to the application landing page."""
-        self.open_url(url)
+        self.open_url(url, wait_until=wait_until)
 
     def dismiss_popup_if_present(self):
         """Close the optional 'enable notifications' prompt."""
@@ -63,7 +63,8 @@ class CommonLoginPage(BasePage):
 
     def click_get_started(self):
         """Click the Get Started button on the guest landing page."""
-        self.validate_text(self.login_locators.GET_STARTED_BUTTON, "get started")
+        self.validate_text(self.login_locators.GET_STARTED_BUTTON, "get started",
+                           timeout=NAVIGATION_TIMEOUT)
         self.click(self.login_locators.GET_STARTED_BUTTON, "Get Started button")
 
     def click_continue_with_email(self):
