@@ -739,6 +739,7 @@ DEFAULT_FEATURE_BY_PERSONA = {
     "rm": "features/rm_all.feature",
     "mentor": "features/mentor.feature",
     "career_buddy": "features/career_buddy.feature",
+    "institute_admin": "features/institute_Admin.feature",
     # Registers a brand-new account each run (manual email/OTP entry - see
     # features/steps/student_persona/newuser_steps.py), so it needs no
     # persona credentials and skips the shared pre-login entirely.
@@ -873,7 +874,9 @@ def run_full_matrix(personas=None, envs=None, trace_on=False, headless=False):
     """
     _ensure_dotenv_loaded()
     envs = [e.strip().lower() for e in (envs or ["dev", "prod"])]
-    personas = [p.strip().lower() for p in (personas or ["student", "faculty", "rm", "mentor", "career_buddy", "newuser"])]
+    personas = [p.strip().lower() for p in (personas or [
+        "student", "faculty", "rm", "mentor", "career_buddy", "newuser", "institute_admin"
+    ])]
 
     project_root = Path(__file__).resolve().parent
     combined_results_dir = project_root / "reports" / "allure-results-combined"

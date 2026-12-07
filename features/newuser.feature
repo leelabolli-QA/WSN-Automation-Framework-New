@@ -206,8 +206,10 @@ Feature: New_user
         And the user should be able to see the updated lesson completion status
         And the overall course progress should be updated
 
+        #######################   THINK LTI COURSE    #######################
 
-    #THINK LTI COURSE
+Scenario:User validates Dev-Think LTI course,completes Think activities and assessment
+
     @think_lti
     Scenario: Register a new user for the Dev-Think LTI course
         Given the user opens the WSN application
@@ -219,7 +221,7 @@ Feature: New_user
         Then the user should be registered successfully
 
     @think_lti
-    Scenario: User validates Dev-Think LTI course,completes Think activities and assessment
+    Scenario: User lands on the Home page after login
 
         Given the user is successfully logged into the WSN application
         Then the user should be navigated to the Home page
