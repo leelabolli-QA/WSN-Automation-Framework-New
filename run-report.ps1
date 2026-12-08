@@ -7,6 +7,8 @@
     .\run-report.ps1 -Persona faculty
     .\run-report.ps1 -Persona student
     .\run-report.ps1 -Persona faculty -Feature .\features\faculty_all.feature -Env dev
+    .\run-report.ps1 -Persona newuser -Feature .\features\newuser.feature -Env dev -Tags "@think_lti"
+    .\run-report.ps1 -Persona newuser -Feature .\features\newuser.feature -Scenario "Homepage Validation"
 #>
 param(
     [Parameter(Mandatory = $true)]
@@ -14,7 +16,11 @@ param(
 
     [string]$Feature,
 
-    [string]$Env = "dev"
+    [string]$Env = "dev",
+
+    [string[]]$Tags,
+
+    [string]$Scenario
 )
 
 $ErrorActionPreference = "Stop"
@@ -43,6 +49,15 @@ if (-not $Feature) {
     }
 }
 
+foreach ($tag in $Tags) {
+    if ([string]::IsNullOrWhiteSpace($tag)) {
+        throw "Tag expressions must not be empty."
+    }
+}
+if ($PSBoundParameters.ContainsKey("Scenario") -and [string]::IsNullOrWhiteSpace($Scenario)) {
+    throw "Scenario name must not be empty."
+}
+
 # Persona-specific output paths (kept separate so reports don't clobber).
 $allureResults = "reports/allure-results/$personaKey"
 $htmlReport = "reports/html-report/$personaKey-report.html"
@@ -65,10 +80,21 @@ Write-Host "Running persona '$personaKey' | feature '$Feature'" -ForegroundColor
 Write-Host "  allure-results -> $allureResults" -ForegroundColor DarkCyan
 Write-Host "  html report    -> $htmlReport" -ForegroundColor DarkCyan
 
-& $python -m behave $Feature `
-    -f allure_behave.formatter:AllureFormatter -o $allureResults `
-    -f behave_html_formatter:HTMLFormatter -o $htmlReport `
-    --no-capture
+$behaveArgs = @(
+    "-m", "behave", $Feature,
+    "-f", "allure_behave.formatter:AllureFormatter", "-o", $allureResults,
+    "-f", "behave_html_formatter:HTMLFormatter", "-o", $htmlReport,
+    "--no-capture"
+)
+foreach ($tag in $Tags) {
+    $behaveArgs += @("--tags", $tag)
+}
+if ($Scenario) {
+    $scenarioPattern = "^" + [regex]::Escape($Scenario) + '(?: -- @\d+\.\d+.*)?$'
+    $behaveArgs += @("--name", $scenarioPattern)
+}
+
+& $python @behaveArgs
 
 $code = $LASTEXITCODE
 

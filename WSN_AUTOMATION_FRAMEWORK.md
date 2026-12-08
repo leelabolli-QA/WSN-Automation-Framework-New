@@ -184,7 +184,30 @@ PROD_STUDENT_USERNAME=prod_student_account
 
 # Run a specific feature file for a persona
 .\run-report.ps1 -Persona student -Feature .\features\newuser.feature -Env dev
+
+# Run only the think_lti scenarios and generate reports
+.\run-report.ps1 -Persona newuser -Feature .\features\newuser.feature -Env dev -Tags "@think_lti"
+
+# Run one scenario by its exact name
+.\run-report.ps1 -Persona newuser -Feature .\features\newuser.feature -Env dev -Scenario "Homepage Validation"
+
+# Run scenarios matching either tag
+.\run-report.ps1 -Persona newuser -Feature .\features\newuser.feature -Env dev -Tags "@think_lti,@negative"
+
+# Run scenarios matching both tags
+.\run-report.ps1 -Persona newuser -Feature .\features\newuser.feature -Env dev -Tags "@negative","@manual"
+
+# Run one scenario only if it also matches the tag
+.\run-report.ps1 -Persona newuser -Feature .\features\newuser.feature -Env dev -Scenario "Homepage Validation" -Tags "@think_lti"
 ```
+
+Omit `-Scenario` and `-Tags` to run the entire feature. Use the exact
+scenario name from the feature file; selecting a scenario outline whose name
+has no example placeholders runs its example rows. `-Tags` accepts Behave tag
+expressions: tags within one comma-separated string mean OR, while separate
+strings mean AND. When both `-Scenario` and `-Tags` are supplied, both filters
+must match. Unselected scenarios may appear as skipped in reports. Reports for
+the same persona are replaced on each run.
 
 ### Run All Personas (Combined Report)
 ```bash

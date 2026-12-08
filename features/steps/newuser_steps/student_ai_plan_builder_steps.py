@@ -90,6 +90,12 @@ def validate_quick_chat_arrow(context):
     attach_screenshot(context.page, "Validated the Quick Chat history arrow")
 
 
+@then("the user clicks on the Quick Chat arrow")
+def click_quick_chat_arrow(context):
+    _page(context).click_quick_chat_arrow()
+    attach_screenshot(context.page, "Opened the Quick Chat history")
+
+
 @then("the user clicks on the Quick Chat option")
 def click_quick_chat_option(context):
     _page(context).click_quick_chat_option()
@@ -115,6 +121,7 @@ def validate_quick_chat_response(context):
 
 
 @then("user clicks on the Genie ai plan builder back navigation arrow button again and lands on the home screen")
+@then('user clicks on the "Genie ai plan builder" back navigation arrow button again and lands on the home screen')
 def click_quick_chat_back_to_home(context):
     _page(context).click_back_and_validate_home(
         StudentAIPlanBuilderPage.GENIE_BACK_ARROW
@@ -129,6 +136,7 @@ def validate_genie_bottom_card(context):
 
 
 @then("the user clicks on the Genie AI Plan Builder bottom card with input field focused and mic icon visible")
+@then('the user clicks on the "Genie AI Plan Builder" bottom card with input field focused and mic icon visible')
 def focus_genie_bottom_card(context):
     _page(context).focus_genie_bottom_card_and_validate_controls()
     attach_screenshot(context.page, "Focused the Genie AI Plan Builder input")
@@ -153,6 +161,7 @@ def validate_genie_conversation_page(context):
 
 
 @then("the user clicks on the Genie ai plan builder back navigation arrow button and lands on the home screen")
+@then('the user clicks on the "Genie ai plan builder" back navigation arrow button and lands on the home screen')
 def click_genie_back_to_home(context):
     _page(context).click_back_and_validate_home(
         StudentAIPlanBuilderPage.GENIE_BACK_ARROW
@@ -168,6 +177,8 @@ def wait_for_legacy_response(context):
 
 @then("user clicks on Genei ai plan builder back navigation arrow button and lands on the home screen")
 @then("user clicks on the Genei ai plan builder back navigation arrow button and lands on the home screen")
+@then('user clicks on "Genie ai plan builder" back navigation arrow button and lands on the home screen')
+@then('user clicks on the "Genie ai plan builder" back navigation arrow button and lands on the home screen')
 def click_back_to_home(context):
     _page(context).click_back_and_validate_home(
         StudentAIPlanBuilderPage.PLAN_BUILDER_BACK_ARROW
@@ -185,6 +196,12 @@ def resume_plan(context):
 def validate_resumed_conversation(context):
     _page(context).validate_resumed_conversation()
     attach_screenshot(context.page, "Validated the resumed conversation")
+
+
+@then("user waits for the page to load and see the previous conversation chat screen")
+def wait_for_previous_conversation(context):
+    _page(context).validate_resumed_conversation()
+    attach_screenshot(context.page, "Loaded the previous conversation")
 
 
 @then("user clicks on the back arrow again and lands on the home screen")

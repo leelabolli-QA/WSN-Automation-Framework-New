@@ -5,7 +5,7 @@ class StudentAIPlanBuilderLocators:
     EXPLORE_CAREERS_OPTIONS_CTA = "(//button[@title='Explore roles matching your strengths, interests & market demand.'])[1]"
     AI_COLLEGE_OPTION="(//button[normalize-space()='In college or training'])[1]"
     AI_COLLEGE_SUBJECT_OPTION="//button[normalize-space()='Computers']"
-    GENAI_PLAN_BUILDER_BACK_NAVIGATION_ARROW = "(//button[@aria-label='Back'])[1]"
+    GENIE_AI_PLAN_BUILDER_BACK_NAVIGATION_ARROW = "(//button[@aria-label='Back'])[1]"
     AI_INPUT_FIELD="//textarea[@placeholder='Type your response here…']"
     AI_INPUT_FIELD_SEND_ARROW="//button[@aria-label='Send']"
     AI_PLAN_RESUME_BUTTON="(//button[normalize-space()='Resume'])[1]"

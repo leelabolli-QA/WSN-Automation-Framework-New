@@ -49,7 +49,7 @@ class StudentAIPlanBuilderPage(BasePage):
     """Actions and validations for the student AI Plan Builder flow."""
 
     PLAN_BUILDER_BACK_ARROW = (
-        StudentAIPlanBuilderLocators.GENAI_PLAN_BUILDER_BACK_NAVIGATION_ARROW
+        StudentAIPlanBuilderLocators.GENIE_AI_PLAN_BUILDER_BACK_NAVIGATION_ARROW
     )
     GENIE_BACK_ARROW = StudentAIPlanBuilderLocators.GENIE_AI_BACK_ARROW
 
@@ -169,6 +169,17 @@ class StudentAIPlanBuilderPage(BasePage):
         self.validate_visible(
             StudentAIPlanBuilderLocators.QUICK_CHAT_ARROW,
             "Quick Chat history arrow",
+        )
+
+    def click_quick_chat_arrow(self):
+        self.click(
+            StudentAIPlanBuilderLocators.QUICK_CHAT_ARROW,
+            "Quick Chat history arrow",
+            timeout=OPTION_TIMEOUT,
+        )
+        self.wait_for_visible(
+            StudentAIPlanBuilderLocators.FIRST_PREVIOUS_CHAT,
+            timeout=OPTION_TIMEOUT,
         )
 
     def validate_quick_chat_option(self):
@@ -398,9 +409,9 @@ class StudentAIPlanBuilderPage(BasePage):
         )
         prompt = getattr(self, "_pending_prompt", None)
         prompt = prompt or _RESUMED_PROMPT_MARKER
-        conversation_text = self.page.locator("body").inner_text()
-        assert prompt in conversation_text, \
-            "The previous AI Plan Builder conversation was not restored"
+        self.page.get_by_text(prompt, exact=False).first.wait_for(
+            state="visible", timeout=OPTION_TIMEOUT
+        )
         log.info("Validated the resumed AI Plan Builder conversation")
 
     def click_back_and_validate_home(self, back_locator=None):

@@ -7,6 +7,69 @@ Feature: New_user
         And the user completes the registration form
         And the user clicks on "Submit"
         Then the user should be registered successfully
+        When the user clicks on the "Home" button
+        Then the user should be navigated to the Home page
+        And the user should be able to see the "Explore things to do" section
+        # The dashboard card reads "Programs & Courses" since the redesign.
+        And the user should be able to see the "Programs & Courses" option
+        # And the user should be able to see the "Programs" option
+        And the user should be able to see the "My Career Advisor" option
+        And the user should be able to see the "Personal Pitch Trainer" option
+        And the user should be able to see the "Interview Coach" option
+        And the user should be able to see the "Forums" option
+
+        When the user clicks on the "Programs & Courses" option
+        Then the user should be navigated to the Courses page
+        And the user should be able to see the "Courses offered by wadhwani foundation" section
+        And the user should be able to see the available courses
+        And the user should be able to see the "Dev Try Activity - Self Serve" course
+        And the user should be able to see the Dev Try Activity - Self Serve course image
+        And the user should be able to see the Dev Try Activity - Self Serve course duration
+        And the user should be able to see the course navigation button
+
+        When the user clicks on the "Dev Try Activity - Self Serve" course
+        Then the user should be navigated to the Dev Try Activity - Self Serve course page
+        And the user should be able to see the "Dev Try Activity - Self Serve" course title
+        # REMOVED BY THE REDESIGN: the course page has no Overview / Course
+        # Content / Performance tabs any more. Overview opens as a modal from
+        # the (i) beside the title (the "clicks on the Overview tab" step
+        # below still does that), and the curriculum and certificate blocks are
+        # sections of the one page.
+        # And the user should be able to see the "Overview" tab
+        # And the user should be able to see the "Course Content" tab
+        # And the user should be able to see the "Performance" tab
+        And the user should be able to see the "Enroll Now" button
+
+        When the user clicks on the first "Enroll Now" button
+        Then the enrollment confirmation popup should be displayed
+        And the user should be able to see the "Start learning with your course" message
+        And the user should be able to see the "Not now" button
+        And the user should be able to see the second "Enroll Now" button
+
+        When the user clicks on the second "Enroll Now" button
+        Then the user should be successfully enrolled in the Dev Try Activity - Self Serve course
+        And the enrollment success message should be displayed
+        And the user should be able to see the "Successfully Enrolled!" message
+        And the user should be able to see the course progress section
+        And the user should be able to see the overall progress
+        When the user clicks on the "Overview" tab
+        Then the user should be navigated to the course overview page
+        And the user should be able to see the "BusinessPlanner1" section
+        And the user should be able to see the lesson completion status
+        And the user should be able to see the "BusinessPlanner1" activity
+        And the user should be able to see the "BusinessPlanner2" activity
+        And the user should be able to see the "Assessments" section
+        And the user should be able to see the activity count
+        And the user should be able to see the first "Start" button
+
+        When the user clicks on the first "Start" button
+        Then the certificate name confirmation popup should be displayed
+        And the user should be able to see the "Review Your Certificate Name" message
+        And the user should be able to see the certificate name
+        And the user should be able to see the "Review Profile" button
+        And the user should be able to see the "Confirm & Continue" button
+        ########################################################
+    
 
         When the user clicks on "Courses"
         And the user selects the "Dev Try Activity - Self Serve" course
@@ -35,7 +98,7 @@ Feature: New_user
         Then the second self-serve activity should be completed successfully
         #And user should navigate back to courses page 
 
-
+    @business_planner
     Scenario: User validates Business Planner LTI course and completes all required activities
 
         Given the user opens the WSN application
