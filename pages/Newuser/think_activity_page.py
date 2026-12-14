@@ -64,6 +64,7 @@ def _flow_classes():
     for module_name, class_name in (
         ("pages.Newuser.business_planner_page", "BusinessPlannerPage"),
         ("pages.Newuser.do_lti_page", "DoLtiPage"),
+        ("pages.Newuser.try_activity_page", "TryActivityPage"),
     ):
         try:
             module = __import__(module_name, fromlist=[class_name])

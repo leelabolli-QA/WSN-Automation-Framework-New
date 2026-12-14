@@ -30,13 +30,17 @@ if _ENV_CONFIG is None:
     )
 
 
-def _env_value(key, default=""):
+def _env_value_for(env_name, key, default=""):
     """First non-empty of `<ENV>_<KEY>`, `<KEY>`, then `default`."""
-    for name in (f"{ENV.upper()}_{key}", key):
+    for name in (f"{env_name.upper()}_{key}", key):
         value = (os.getenv(name) or "").strip()
         if value:
             return value
     return default
+
+
+def _env_value(key, default=""):
+    return _env_value_for(ENV, key, default)
 
 
 BASE_URL = _env_value("BASE_URL", _ENV_CONFIG.get("base_url"))
@@ -79,3 +83,34 @@ MENTOR_USERNAME, MENTOR_PASSWORD = _credentials(
 
 # Zoom sandbox account used by the Settings > Zoom Connect scenarios.
 ZOOM_USERNAME, ZOOM_PASSWORD = _credentials("ZOOM")
+
+
+def get_persona_credentials(persona, env_name=None):
+    """Resolve the login account for a persona in the requested environment."""
+    selected = (persona or "").strip().lower()
+    environment = (env_name or ENV).strip().lower()
+
+    if selected == "student":
+        username = (
+            _env_value_for(environment, "STUDENT_USERNAME")
+            or _env_value_for(environment, "TEST_USERNAME")
+            or _legacy_username
+        )
+        password = (
+            _env_value_for(environment, "STUDENT_PASSWORD")
+            or _env_value_for(environment, "TEST_PASSWORD")
+            or _legacy_password
+        )
+        return username, password
+
+    if selected not in {
+        "faculty", "rm", "career_buddy", "institute_admin", "mentor", "zoom"
+    }:
+        return "", ""
+
+    username = _env_value_for(environment, f"{selected.upper()}_USERNAME")
+    password = _env_value_for(environment, f"{selected.upper()}_PASSWORD")
+    if selected == "mentor":
+        username = username or _env_value_for(environment, "CAREER_BUDDY_USERNAME")
+        password = password or _env_value_for(environment, "CAREER_BUDDY_PASSWORD")
+    return username, password

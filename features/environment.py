@@ -112,6 +112,18 @@ def _start_tracing(context):
         log.warning("Could not start tracing: %s", error)
 
 
+def _apply_feature_report_account(context):
+    feature_path = getattr(getattr(context, "feature", None), "filename", "")
+    if not feature_path:
+        return
+    feature_key = os.path.normcase(os.path.abspath(feature_path))
+    accounts = context.config.userdata.get("executive_report_test_accounts", {})
+    masked_email = accounts.get(feature_key)
+    if masked_email:
+        import allure
+        allure.dynamic.label("test_account", masked_email)
+
+
 def _login(context, persona):
     """Run the login flow for `persona` and confirm it left the login page."""
     username, password = Config.get_credentials(persona)
@@ -301,6 +313,7 @@ def before_feature(context, feature):
         ("pages.Newuser.new_user_page", "NewUserPage"),
         ("pages.Newuser.business_planner_page", "BusinessPlannerPage"),
         ("pages.Newuser.think_activity_page", "ThinkActivityPage"),
+        ("pages.Newuser.try_activity_page", "TryActivityPage"),
     ):
         try:
             module = __import__(module_name, fromlist=[class_name])
@@ -311,6 +324,7 @@ def before_feature(context, feature):
 
 def before_scenario(context, scenario):
     """Put the browser back on a usable home page, then start tracing."""
+    _apply_feature_report_account(context)
     # New-user runs drive navigation from scratch in their own Given step.
     # Their page-object state must survive scenario boundaries, so it is reset
     # per feature (see before_feature) rather than here.

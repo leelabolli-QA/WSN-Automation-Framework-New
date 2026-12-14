@@ -467,6 +467,7 @@ def create_chart(passed, failed, broken, chart_path="reports/results_chart.png")
     labels = ['Passed', 'Failed', 'Broken']
     values = [passed, failed, broken]
     colors = ['green', 'red', 'orange']
+    Path(chart_path).parent.mkdir(parents=True, exist_ok=True)
     plt.figure(figsize=(5,5))
     if sum(values) == 0:
         plt.pie([1], labels=['No Results'], colors=['lightgrey'])
@@ -503,6 +504,7 @@ def generate_summary_pdf(html_content, output_pdf="reports/summary-report.pdf"):
         print(f"❌ Failed to generate summary PDF: {e}")
 
 def run_tests(feature_path=None, tags=None, trace_on=False, headless=False, persona=None):
+    _ensure_dotenv_loaded()
     if trace_on:
         os.environ["TRACE_ON"] = "true"
     if headless:
@@ -534,6 +536,7 @@ def run_tests(feature_path=None, tags=None, trace_on=False, headless=False, pers
 
     print(f"▶ Running persona: {persona_key} | feature: {feature_path if feature_path else 'features/'}")
     run_env = os.environ.copy()
+    run_env["ENV"] = (run_env.get("ENV") or "qa").strip().lower()
     run_env["PERSONA"] = persona_key
     if trace_on:
         run_env["TRACE_ON"] = "true"
@@ -545,6 +548,25 @@ def run_tests(feature_path=None, tags=None, trace_on=False, headless=False, pers
 
     if result.returncode != 0:
         print(f"⚠ Behave execution failed for persona '{persona_key}'. Attempting report/PDF generation from available results.")
+
+    # This stakeholder report is generated directly from Behave results and
+    # must not depend on Allure CLI or chart/PDF generation succeeding.
+    try:
+        from utils.executive_report import generate_executive_dashboard
+        dashboard_path = generate_executive_dashboard(
+            results_dir,
+            report_dir / f"executive-dashboard-{persona_key}.html",
+            persona=persona_key,
+            extra_meta={"env": run_env.get("ENV", "dev")},
+        )
+        print(f"✅ Executive dashboard generated at {dashboard_path}")
+    except Exception as e:
+        print(f"❌ Failed to generate executive dashboard: {e}")
+    else:
+        try:
+            webbrowser.open(Path(dashboard_path).resolve().as_uri())
+        except Exception as e:
+            print(f"⚠️ Could not open executive dashboard: {e}")
 
     allure_exe = find_allure_executable()
     try:
@@ -594,19 +616,6 @@ def run_tests(feature_path=None, tags=None, trace_on=False, headless=False, pers
         chart_path = create_chart(passed, failed, broken, chart_path=str(report_dir / f"results_chart_{persona_key}.png"))
         summary_html = build_summary_html(total, passed, failed, broken, chart_path)
         generate_summary_pdf(summary_html, output_pdf=str(report_dir / f"summary-report-{persona_key}.pdf"))
-
-        # Executive stakeholder dashboard (self-contained HTML).
-        try:
-            from utils.executive_report import generate_executive_dashboard
-            dashboard_path = generate_executive_dashboard(
-                results_dir,
-                report_dir / f"executive-dashboard-{persona_key}.html",
-                persona=persona_key,
-            )
-            print(f"✅ Executive dashboard generated at {dashboard_path}")
-            webbrowser.open(Path(dashboard_path).resolve().as_uri())
-        except Exception as e:
-            print(f"❌ Failed to generate executive dashboard: {e}")
 
     except FileNotFoundError:
         print("❌ Allure CLI not found. Please install Allure Commandline and add it to PATH.")
@@ -758,14 +767,51 @@ def feature_for(env_name, persona):
         (env_name.lower(), persona), DEFAULT_FEATURE_BY_PERSONA.get(persona, "features/")
     )
 
-# Env var key fragment per persona, used to detect whether credentials exist for
-# a given (environment, persona) pair before attempting a run.
-_PERSONA_CRED_KEY = {
-    "faculty": "FACULTY",
-    "rm": "RM",
-    "career_buddy": "CAREER_BUDDY",
-    "institute_admin": "INSTITUTE_ADMIN",
-}
+
+def feature_paths_for(env_name, persona, selected_student_features=None):
+    if persona == "student" and selected_student_features:
+        return selected_student_features
+    return [feature_for(env_name, persona)]
+
+
+def resolve_student_features(project_root, feature_names):
+    """Resolve selected student feature names, keeping them inside features/."""
+    features_dir = (Path(project_root) / "features").resolve()
+    resolved_features = []
+    seen = set()
+
+    for feature_name in feature_names:
+        candidate = Path(feature_name)
+        if not candidate.is_absolute():
+            if candidate.parts and candidate.parts[0].lower() == "features":
+                candidate = Path(project_root) / candidate
+            else:
+                candidate = features_dir / candidate
+        candidate = candidate.resolve()
+
+        try:
+            within_features = os.path.commonpath(
+                [str(features_dir), str(candidate)]
+            ) == str(features_dir)
+        except ValueError:
+            within_features = False
+        if not within_features:
+            raise ValueError(
+                f"Student feature must be located under {features_dir}: {feature_name}"
+            )
+        if candidate.suffix.lower() != ".feature":
+            raise ValueError(f"Student feature must have a .feature extension: {feature_name}")
+        if not candidate.is_file():
+            raise FileNotFoundError(f"Student feature not found: {candidate}")
+
+        normalized = os.path.normcase(str(candidate))
+        if normalized not in seen:
+            resolved_features.append(str(candidate))
+            seen.add(normalized)
+
+    if not resolved_features:
+        raise ValueError("At least one student feature must be selected")
+    return resolved_features
 
 
 def _ensure_dotenv_loaded():
@@ -781,43 +827,30 @@ def _ensure_dotenv_loaded():
 
 
 def has_credentials(env_name, persona):
-    """True when a username is configured for this (environment, persona) pair.
-
-    Mirrors the resolution order in config/env_config.py: env-specific key
-    (e.g. PROD_FACULTY_USERNAME) first, then the flat fallback.
-    """
-    e = env_name.upper()
+    """True when this persona has a username configured for the environment."""
     if persona == "newuser":
         # Registers its own brand-new account each run (manual email/OTP) -
         # no persona credentials to check for.
         return True
-    if persona == "student":
-        return bool(os.getenv(f"{e}_STUDENT_USERNAME") or os.getenv("STUDENT_USERNAME"))
-    if persona == "mentor":
-        # Dedicated mentor account first, then Career Buddy (back-compat), then a
-        # hardcoded dev-only fallback account.
-        return bool(
-            os.getenv(f"{e}_MENTOR_USERNAME")
-            or os.getenv("MENTOR_USERNAME")
-            or os.getenv(f"{e}_CAREER_BUDDY_USERNAME")
-            or os.getenv("CAREER_BUDDY_USERNAME")
-            or env_name.lower() == "dev"
-        )
-    key = _PERSONA_CRED_KEY.get(persona)
-    if not key:
-        return False
-    return bool(os.getenv(f"{e}_{key}_USERNAME") or os.getenv(f"{key}_USERNAME"))
+    from config.env_config import get_persona_credentials
+    username, _ = get_persona_credentials(persona, env_name)
+    return bool(username)
 
 
-def _run_behave_once(feature_path, persona, env_name, results_dir, trace_on=False, headless=False):
+def _run_behave_once(feature_paths, persona, env_name, results_dir, trace_on=False, headless=False):
     """Run behave for a single (environment, persona) and emit allure results.
 
     Each run is its own subprocess, so ENV/PERSONA are read fresh by
     config/env_config.py — that is how we switch between dev and prod within one
     orchestrated execution.
     """
+    if isinstance(feature_paths, (str, Path)):
+        feature_paths = [str(feature_paths)]
+    else:
+        feature_paths = [str(path) for path in feature_paths]
+
     python_exe = sys.executable
-    cmd = [python_exe, "-m", "behave", feature_path,
+    cmd = [python_exe, "-m", "behave", *feature_paths,
            "-f", "pretty", "-o", "-",
            "-f", "allure_behave.formatter:AllureFormatter", "-o", str(results_dir)]
 
@@ -831,7 +864,7 @@ def _run_behave_once(feature_path, persona, env_name, results_dir, trace_on=Fals
     if headless:
         run_env["HEADLESS"] = "true"
 
-    print(f"▶ Running [{env_name}] / [{persona}] | feature: {feature_path}")
+    print(f"▶ Running [{env_name}] / [{persona}] | feature: {', '.join(feature_paths)}")
     result = subprocess.run(cmd, env=run_env)
     print(f"✅ Completed [{env_name}] / [{persona}] (exit={result.returncode})")
     return result.returncode
@@ -865,13 +898,15 @@ def _merge_run_into_combined(run_results_dir, combined_results_dir, env_name, pe
         shutil.copy2(item, destination)
 
 
-def run_full_matrix(personas=None, envs=None, trace_on=False, headless=False):
+def run_full_matrix(personas=None, envs=None, trace_on=False, headless=False,
+                    student_features=None):
     """Execute every (environment × persona) pair in one go and produce a single
     combined Allure report + combined executive dashboard (the NEN-style report).
 
     Pairs without configured credentials are skipped (not failed) so a missing
     prod account for, say, Career Buddy does not poison the combined health.
     """
+    _force_utf8_stdout()
     _ensure_dotenv_loaded()
     envs = [e.strip().lower() for e in (envs or ["dev", "prod"])]
     personas = [p.strip().lower() for p in (personas or [
@@ -879,6 +914,11 @@ def run_full_matrix(personas=None, envs=None, trace_on=False, headless=False):
     ])]
 
     project_root = Path(__file__).resolve().parent
+    selected_student_features = (
+        resolve_student_features(project_root, student_features)
+        if student_features and "student" in personas
+        else None
+    )
     combined_results_dir = project_root / "reports" / "allure-results-combined"
     combined_report_dir = project_root / "reports" / "allure-report-combined"
     if combined_results_dir.exists():
@@ -893,13 +933,15 @@ def run_full_matrix(personas=None, envs=None, trace_on=False, headless=False):
                 matrix.append((env_name, persona, "skipped"))
                 continue
 
-            feature_path = feature_for(env_name, persona)
+            feature_paths = feature_paths_for(
+                env_name, persona, selected_student_features
+            )
             run_results_dir = project_root / "reports" / f"allure-results-{env_name}-{persona}"
             if run_results_dir.exists():
                 shutil.rmtree(run_results_dir)
             run_results_dir.mkdir(parents=True, exist_ok=True)
 
-            code = _run_behave_once(feature_path, persona, env_name, run_results_dir, trace_on, headless)
+            code = _run_behave_once(feature_paths, persona, env_name, run_results_dir, trace_on, headless)
             _merge_run_into_combined(run_results_dir, combined_results_dir, env_name, persona)
             matrix.append((env_name, persona, "passed" if code == 0 else "failed"))
 
@@ -920,10 +962,9 @@ def run_full_matrix(personas=None, envs=None, trace_on=False, headless=False):
     except subprocess.CalledProcessError as e:
         print(f"❌ Failed to generate combined Allure report: {e}")
 
-    total, passed, failed, broken = parse_results(combined_results_dir)
-    create_chart(passed, failed, broken, chart_path=str(combined_report_dir / "results_chart_combined.png"))
-
-    # Combined executive dashboard (the stakeholder NEN-style report).
+    # Generate the executive dashboard before optional chart work so a chart
+    # failure cannot prevent the primary combined report from being written.
+    combined_report_dir.mkdir(parents=True, exist_ok=True)
     try:
         from utils.executive_report import generate_executive_dashboard
         combined_dashboard = generate_executive_dashboard(
@@ -933,9 +974,24 @@ def run_full_matrix(personas=None, envs=None, trace_on=False, headless=False):
             extra_meta={"env": " + ".join(envs)},
         )
         print(f"✅ Combined executive dashboard generated at {combined_dashboard}")
-        webbrowser.open(Path(combined_dashboard).resolve().as_uri())
     except Exception as e:
         print(f"❌ Failed to generate combined executive dashboard: {e}")
+    else:
+        try:
+            webbrowser.open(Path(combined_dashboard).resolve().as_uri())
+        except Exception as e:
+            print(f"⚠️ Could not open combined executive dashboard: {e}")
+
+    try:
+        total, passed, failed, broken = parse_results(combined_results_dir)
+        create_chart(
+            passed,
+            failed,
+            broken,
+            chart_path=str(combined_report_dir / "results_chart_combined.png"),
+        )
+    except Exception as e:
+        print(f"❌ Failed to generate combined results chart: {e}")
 
     print("\n================ MATRIX SUMMARY ================")
     for env_name, persona, status in matrix:
@@ -963,11 +1019,21 @@ def main():
     if run_mode == "matrix":
         personas_env = os.getenv("PERSONAS", "").strip()
         envs_env = os.getenv("ENVS", "dev,prod").strip()
+        student_features_env = os.getenv("STUDENT_FEATURES", "").strip()
         personas = [p for p in re.split(r"[\s,]+", personas_env) if p] or None
         envs = [e for e in re.split(r"[\s,]+", envs_env) if e] or None
+        student_features = [
+            feature for feature in re.split(r"[\s,;]+", student_features_env) if feature
+        ] or None
         headless = os.getenv("HEADLESS", "false").lower() in ("1", "true", "yes")
         trace_on = os.getenv("TRACE_ON", "false").lower() in ("1", "true", "yes")
-        sys.exit(run_full_matrix(personas=personas, envs=envs, trace_on=trace_on, headless=headless))
+        sys.exit(run_full_matrix(
+            personas=personas,
+            envs=envs,
+            trace_on=trace_on,
+            headless=headless,
+            student_features=student_features,
+        ))
     _main_legacy()
 
 

@@ -305,6 +305,9 @@ class NewUserPage(BasePage):
         email_next = page.locator(NewUserLocators.NEXT_BUTTON).first
         email_next.wait_for(state="visible", timeout=300000)
         self._wait_until_enabled(email_next, attempts=600, interval_ms=500)
+        entered_email = email_field.input_value().strip()
+        if not entered_email:
+            raise AssertionError("No email address was entered for registration")
         self._existing_user = False
         email_next.click()
         login_password = page.locator("//input[@placeholder='Enter password']").first
@@ -334,9 +337,10 @@ class NewUserPage(BasePage):
             page.locator("//button[@aria-label='Accounts menu']").wait_for(state="visible", timeout=60000)
             attach_screenshot(page, "Logged in with existing account")
             print("Logged in with the existing account - registration steps will be skipped")
-            return
+            return entered_email
         attach_screenshot(page, "Email entered manually")
         print("Email submitted manually - OTP screen reached")
+        return entered_email
 
     def enter_otp_manually(self):
         if getattr(self, "_existing_user", False):

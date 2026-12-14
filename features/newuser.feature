@@ -1,4 +1,5 @@
 Feature: New_user
+    @TRY_Activity
     Scenario: New user completes registration and finishes the Dev Try Activity Self Serve course
         Given the user opens the WSN application
         When the user clicks on "Continue with Email"
@@ -9,17 +10,19 @@ Feature: New_user
         Then the user should be registered successfully
         When the user clicks on the "Home" button
         Then the user should be navigated to the Home page
-        And the user should be able to see the "Explore things to do" section
-        # The dashboard card reads "Programs & Courses" since the redesign.
+        And the user scroll down the screen and user should be able to see the "Explore things to do" section
         And the user should be able to see the "Programs & Courses" option
-        # And the user should be able to see the "Programs" option
         And the user should be able to see the "My Career Advisor" option
         And the user should be able to see the "Personal Pitch Trainer" option
         And the user should be able to see the "Interview Coach" option
         And the user should be able to see the "Forums" option
 
-        When the user clicks on the "Programs & Courses" option
-        Then the user should be navigated to the Courses page
+    @TRY_Activity
+    Scenario: User enrolls in the Dev Try Activity - Self Serve course and completes all required activities
+        When the user lands on the "Programs & Courses" option
+        Then user should be abl eto see the personalised preference popup and user clicks on the personalised preference close icon
+        Then user lands on the "Programs & Courses" option
+        Then the user scroll down the page and should be navigated to the Courses page
         And the user should be able to see the "Courses offered by wadhwani foundation" section
         And the user should be able to see the available courses
         And the user should be able to see the "Dev Try Activity - Self Serve" course
@@ -30,15 +33,8 @@ Feature: New_user
         When the user clicks on the "Dev Try Activity - Self Serve" course
         Then the user should be navigated to the Dev Try Activity - Self Serve course page
         And the user should be able to see the "Dev Try Activity - Self Serve" course title
-        # REMOVED BY THE REDESIGN: the course page has no Overview / Course
-        # Content / Performance tabs any more. Overview opens as a modal from
-        # the (i) beside the title (the "clicks on the Overview tab" step
-        # below still does that), and the curriculum and certificate blocks are
-        # sections of the one page.
-        # And the user should be able to see the "Overview" tab
-        # And the user should be able to see the "Course Content" tab
-        # And the user should be able to see the "Performance" tab
         And the user should be able to see the "Enroll Now" button
+        And the user should be able to see the About this cousre section with course description, course duration, course language, number of lessons and number of assessments
 
         When the user clicks on the first "Enroll Now" button
         Then the enrollment confirmation popup should be displayed
@@ -47,58 +43,75 @@ Feature: New_user
         And the user should be able to see the second "Enroll Now" button
 
         When the user clicks on the second "Enroll Now" button
-        Then the user should be successfully enrolled in the Dev Try Activity - Self Serve course
+        Then the user should be successfully enrolled in the "Dev Try Activity - Self Serve" course
         And the enrollment success message should be displayed
         And the user should be able to see the "Successfully Enrolled!" message
-        And the user should be able to see the course progress section
-        And the user should be able to see the overall progress
-        When the user clicks on the "Overview" tab
         Then the user should be navigated to the course overview page
-        And the user should be able to see the "BusinessPlanner1" section
+        And the user should be able to see the "Try Activity" section
         And the user should be able to see the lesson completion status
-        And the user should be able to see the "BusinessPlanner1" activity
-        And the user should be able to see the "BusinessPlanner2" activity
-        And the user should be able to see the "Assessments" section
-        And the user should be able to see the activity count
-        And the user should be able to see the first "Start" button
+        And the user should be able to see the "DEV :: Try Activity 1" activity
+        And the user should be able to see the "DEV :: Try Activity 2" activity
+        And the user should be able to see the "DEV :: Try Activity 3" activity
 
-        When the user clicks on the first "Start" button
-        Then the certificate name confirmation popup should be displayed
-        And the user should be able to see the "Review Your Certificate Name" message
-        And the user should be able to see the certificate name
-        And the user should be able to see the "Review Profile" button
-        And the user should be able to see the "Confirm & Continue" button
-        ########################################################
+    @TRY_Activity
+    Scenario: User initiates the try activity consumption and validates the certificate name confirmation popup
+        When the user clicks on the "DEV :: Try Activity 1" activity "Start" button
+        Then the certificate profile name confirmation popup should be displayed
+        And the user should be able to see the "check your name for your certificate" message
+        And the user should be able to see the certificate profile name
+        And the user should be able to see the "confirm and continue checkbox" button and clicks on the "confirm and continue checkbox" button
+        And the user should be able to see the "Confirm & Continue" button 
+        Then user lands on the course content screen and click on the "DEV :: Try Activity 1" activity "Start" button again
+
+    @TRY_Activity
+    Scenario: User completes the "DEV :: Try Activity 1" activity and navigates to the next activity
+        Then user lands on the "DEV :: Try Activity 1" activity content screen
+        Then user should be able to see the "Pick a random job role for me" option and "Let me enter my job role" option and user should be able to select any of the options
+        Then user clicks on the 'Pick a random job role for me' option and clicks on the "next" button
+        Then user clicks on the try writing a prompt input field and enters the "Create a checklist for daily quality checks of the new mobile phone model. Include specific testing categories such as functionality, UI/UX, performance, battery, connectivity (Wi-Fi, Bluetooth, and mobile network), camera, audio, touchscreen, security, and compatibility. List each testing step as a short bullet point." and clicks on the submit button
+        Then wait for the response and user should be able to see the Feedback screen with the "Try Again" button
+        When the user clicks on the "Try Again" button and then clicks on the try activity back arrow button
+        Then user navigates back to the "DEV :: Try Activity 1" activity page and click on the "DEV :: Try Activity 1" resume button 
+        Then user should be able to see the "Pick a random job role for me" option and "Let me enter my job role" option and user should be able to select any of the options
+        Then user clicks on the "Let me enter my job role" option and clicks on the "next" button
+        Then user clicks on the choose a job role input field and enters the "Qa Engineer" job role and clicks on the submit button
+        Then user clicks on the try writing a prompt input field and enters this "Create a checklist for daily quality checks of the new mobile phone model. Include specific testing categories such as functionality, UI/UX, performance, battery, connectivity (Wi-Fi, Bluetooth, and mobile network), camera, audio, touchscreen, security, and compatibility. List each testing step as a short bullet point." and clicks on the submit button
+        Then wait for the response and user should be able to see the Feedback screen with the "Try Again" button
+        
+
+    @TRY_Activity
+    Scenario: User completes the "DEV :: Try Activity 2" activity and navigates to the next activity
+        Then user clicks on the next activity arrow button
+        Then the user should be navigated to the "DEV :: Try Activity 2" activity page and see the details
+        Then user see the "Try using AI to generate audio content" page and with 3 radio button options
+        Then user clicks on the sceond radio button option and clicks on the "continue" button
+        And then user lands on the select audio voice screen with 4 audio options
+        And the user should be able to see the speaker icon and radion button for each audio option and user should be able to click on the speaker icon of all 4 optionsand listen to the audio
+        Then user selects third audio option and clicks on the "submit" button
+        Then wait for the feedback and validates the feedback section 
+        Then user should be able to see the "Generate Audio" button
+        when the user clicks on the "Generate Audio" button and wait for the response and user should be able to see the generated audio section with play icon 
+        And the user clicks on the play icon and listens to the generated audio
+        Then user should be able to see the 2 option like one with thumps up option and another one with tmups down option
+        Then user clicks on the thumps up option and wait for the response
+        And then user will receive the Message popup with Tick mark and "Finish" button or else user will get "Try other voices" button
+        Then if the user gets the "Finish" button, User should clicks on the "Finish" button or else if the user gets the "Try other voices" button, user should click on the "Try other voices" button and selects the first audio option and clicks on the "submit" button and wait for the response and user should be able to see the generated audio section with play icon and clicks on the play icon and listens to the generated audio and then user should be able to see the 2 option like one with thumps up option and another one with tmups down option and then user clicks on the thumps up option and wait for the response and then user will receive the Message popup with Tick mark and "Finish" button
+        Then user clicks on the "Finish" button
+        Then user will move to the "DEV :: Try Activity 3" activity page 
     
+    @TRY_Activity
+    Scenario: User completes the "DEV :: Try Activity 3" activity and navigates to the course content page
+        When the user lands on the "DEV :: Try Activity 3" activity
+        Then user should be able to see the "Try AI tool Generate image" section with input field
+        Then user clicks on the generate image input field and enters this "Create a high-quality, realistic image based on the given scenario. Include all the requested people, objects, activities, and background details. Arrange everything naturally and neatly with accurate proportions, appropriate lighting, realistic colors, and a balanced composition. Follow all instructions carefully. Avoid unnecessary objects, text, labels, or distortions. Ensure the final image looks clear, professional, and visually appealing"
+        And then clicks on the "Evaluate my prompt" button and wiat for the resposne
+        Then user will get the feedback screen and clicks on the Try activity back arrow button and navigates back to the course content page
+        Then user should be able to see the completed status for all 3 activities with green color tick mark
 
-        When the user clicks on "Courses"
-        And the user selects the "Dev Try Activity - Self Serve" course
-        And the user clicks on the first "Enroll Now" button
-        And the user clicks on the second "Enroll Now" button
-        Then the course should be enrolled successfully
 
-        When the user clicks on "Course Content"
-        And the user opens the "Try Activity"
-        And the user completes all the required activities
-        Then all Try Activity tasks should be completed successfully
 
-        When the user opens the "Try Self Serve Activity"
-        And the user clicks on the first "Start" button
-        And the user clicks on the factory and production work
-        And the user answers all the available questions
-        And the user selects any job category or selects a random job role
-        And the user answers all the available questions
-        Then the first self-serve activity should be completed successfully
-
-        When the user clicks on the second "Start" button
-        And the user clicks on the factory and production work
-        And the user answers all the available questions
-        And the user selects any job category or selects a random job role
-        And the user answers all the available questions
-        Then the second self-serve activity should be completed successfully
-        #And user should navigate back to courses page 
-
-    @business_planner
+############################################### Bussiness Planner LTI course scenarios ########################################################
+    @Business_planner
     Scenario: User validates Business Planner LTI course and completes all required activities
 
         Given the user opens the WSN application
@@ -111,9 +124,7 @@ Feature: New_user
         When the user clicks on the "Home" button
         Then the user should be navigated to the Home page
         And the user should be able to see the "Explore things to do" section
-        # The dashboard card reads "Programs & Courses" since the redesign.
         And the user should be able to see the "Programs & Courses" option
-        # And the user should be able to see the "Programs" option
         And the user should be able to see the "My Career Advisor" option
         And the user should be able to see the "Personal Pitch Trainer" option
         And the user should be able to see the "Interview Coach" option
@@ -131,14 +142,6 @@ Feature: New_user
         When the user clicks on the "BusinessPlanner-LTI" course
         Then the user should be navigated to the BusinessPlanner-LTI course page
         And the user should be able to see the "BusinessPlanner-LTI" course title
-        # REMOVED BY THE REDESIGN: the course page has no Overview / Course
-        # Content / Performance tabs any more. Overview opens as a modal from
-        # the (i) beside the title (the "clicks on the Overview tab" step
-        # below still does that), and the curriculum and certificate blocks are
-        # sections of the one page.
-        # And the user should be able to see the "Overview" tab
-        # And the user should be able to see the "Course Content" tab
-        # And the user should be able to see the "Performance" tab
         And the user should be able to see the "Enroll Now" button
 
         When the user clicks on the first "Enroll Now" button
@@ -152,17 +155,11 @@ Feature: New_user
         And the enrollment success message should be displayed
         And the user should be able to see the "Successfully Enrolled!" message
         And the user should be able to see the course progress section
-        # REMOVED BY THE REDESIGN: the overall score gauge is gone - a score
-        # only exists once the assessment has been attempted, and it renders as
-        # the assessment score tile.
-        # And the user should be able to see the overall score
         And the user should be able to see the overall progress
 
-        # Opens the (i) Overview modal now; everything under it is read there.
+
         When the user clicks on the "Overview" tab
         Then the user should be navigated to the course overview page
-        # REMOVED BY THE REDESIGN: no tab strip, so nothing to be "selected".
-        # And the "Overview" tab should be selected
         And the user should be able to see the BusinessPlanner-LTI course banner
         And the user should be able to see the "About this course" section
         And the user should be able to see the course description
@@ -171,12 +168,9 @@ Feature: New_user
         And the user should be able to see the number of lessons
         And the user should be able to see the number of assessments
 
-        # No longer a tab - this closes the Overview modal and waits for the
-        # curriculum section of the course page.
+
         When the user clicks on the "Course Content" tab
         Then the user should be navigated to the Course Content page
-        # REMOVED BY THE REDESIGN: no tab strip, so nothing to be "selected".
-        # And the "Course Content" tab should be selected
         And the user should be able to see the "BusinessPlanner1" section
         And the user should be able to see the lesson completion status
         And the user should be able to see the "BusinessPlanner1" activity
@@ -218,20 +212,13 @@ Feature: New_user
         And the activity progress should be updated
         And the BusinessPlanner1 activity should be marked as completed
         And the user should be navigated back to the course content page
-
         Then the user should be able to see the completed status for the BusinessPlanner1 activity
         And the user should be able to see the "Result" button for the completed activity
         And the user should be able to see the "Start" button for the BusinessPlanner2 activity
 
+@Business_planner       
+Scenario: User completes the BusinessPlanner2 activity and navigates to the course content page
         When the user clicks on the second "Start" button
-        # Then the certificate name confirmation popup should be displayed
-        # And the user should be able to see the "Review Your Certificate Name" message
-        # And the user should be able to see the certificate name
-        # And the user should be able to see the "Review Profile" button
-        # And the user should be able to see the "Confirm & Continue" button
-
-        # When the user clicks on the "Confirm & Continue" button
-        # Then the profile should be updated successfully
         Then the user should be navigated to the BusinessPlanner2 activity
         And the user should be able to see the BusinessPlanner2 activity page
         And the user should be able to see the activity progress
@@ -269,6 +256,22 @@ Feature: New_user
         And the user should be able to see the updated lesson completion status
         And the overall course progress should be updated
 
+
+    @Business_planner
+    Scenario: User validates BusinessPlanner 1 & 2 performance details
+        When the user clicks on the Assessment back arrow button
+        Then the user should be navigated to the Performance page
+        Then the user should be able to see the Final Score
+        And the user should be able to see the "Congratulations" section
+        And the user should be able to see the certificate eligibility message
+        And the user should be able to see the "Download Certificate" option and click on the "Download certificate" button
+        And the user should be able to see the "Share certificate" option and click on the "share certificate" button and paste the link in new tab 
+        And the user should be able to see the "Assessments" section and click on the "Assessments progress arrow" and should see the data in assessments popup and then click on the ASSESSMENTS_PROGRESS_ARROW_POPUP_CLOSE_BUTTON
+        And the user should be able to see the "Earned Micorcertificates" card and click on the earned microcertificate button
+        And the user should be able to see the "Earned Microcertifacate" details with download & share certificate buttons
+        And the user should be able to download the "Microcertificate" and click on the "share certificate" button and paste it in new tab
+
+
         #######################   THINK LTI COURSE    #######################
 
 Scenario:User validates Dev-Think LTI course,completes Think activities and assessment
@@ -285,33 +288,24 @@ Scenario:User validates Dev-Think LTI course,completes Think activities and asse
 
     @think_lti
     Scenario: User lands on the Home page after login
-
         Given the user is successfully logged into the WSN application
         Then the user should be navigated to the Home page
-        # The dashboard redesign added a Jobs Connect card - seven now, not six.
         And the user should be able to see all 7 cards under "Explore things to do"
     @think_lti
     Scenario: Homepage Validation
-        # The first card is labelled "Programs & Courses" now (was "Courses and Programs").
         Then the user should be able to see the "Programs & Courses" card
-        # And the user should be able to see the "Programs" card
         And the user should be able to see the "Jobs Connect" card
         And the user should be able to see the "My Career Advisor" card
         And the user should be able to see the "Personal Pitch Trainer" card
         And the user should be able to see the "Interview Coach" card
         And the user should be able to see the "Career Buddy" card
         And the user should be able to see the "Forums" card
-
         When the user clicks on the "Programs & Courses" card
         Then the user should be able to see the courses offered by Wadhwani Foundation
-
         When the user clicks on the "Dev-Think LTI-Open" course
         Then the user should be able to see the course overview page
 
-    # The course page lost its Overview / Course Content / Performance tabs.
-    # Duration, language, the banner and "About this course" now open in an
-    # Overview modal from the (i) beside the course title, which these steps
-    # open for themselves.
+
     @think_lti
     Scenario: Course Overview Validation
         And the user should be able to validate the course duration as "2 hours"
@@ -326,27 +320,10 @@ Scenario:User validates Dev-Think LTI course,completes Think activities and asse
         Then the user should be able to see the "Enroll Now" popup
         And the user should be able to see the "Not now" button
         And the user should be able to see the "Enroll Now" button
-
         When the user clicks on the "Enroll Now" button in the popup
         Then the user should be successfully enrolled in the course
-        # REMOVED BY THE REDESIGN: there is no "Start Course" button on either
-        # state of the course page. Enrollment is now proven by the Enroll Now
-        # button disappearing and the curriculum rendering, which the step
-        # above checks.
-        # And the user should be able to see the "Start Course" button
-        # REMOVED BY THE REDESIGN: the course page no longer shows an overall
-        # score gauge or an overall progress badge, so there is no 0%/0% to read
-        # on a freshly enrolled course. Progress is per section now
-        # ("0/1 Lesson Completed") and a score only appears once the assessment
-        # has been attempted.
-        # And the user should be able to validate the overall score as "0%"
-        # And the user should be able to validate the overall progress as "0%"
-
-        # No longer a tab - the curriculum is a section of the course page, so
-        # this step just waits for it to finish rendering.
         When the user clicks on the "Course Content" tab
         Then the user should be able to see the "Dev think LTI" section
-
         When the user clicks on the "Start" button for the Dev think LTI activity
         Then the user should be able to see the Think Activity question
 
@@ -356,18 +333,14 @@ Scenario:User validates Dev-Think LTI course,completes Think activities and asse
         And the user clicks on the "Submit" button
         Then the user should be able to see the successful completion message
         And the user should be able to see the "Finish" button
-
         When the user clicks on the "Finish" button
         Then the user should be able to see the completed tick symbol for "think 1"
         And the user should be able to access "think 2"
-
         When the user answers the Think 2 question
         And the user clicks on the "Submit" button
         Then the user should be able to see the "Finish" button
-
         When the user clicks on the "Finish" button
         Then the user should be able to see the "Orientation" section
-
         When the user completes the Orientation PDF
         Then the user should be able to proceed to the Assessment section
 
@@ -405,24 +378,12 @@ Scenario:User validates Dev-Think LTI course,completes Think activities and asse
         When the user clicks on the "Finish review" button
         Then the user should be navigated back to the Assessment page
 
-    # There is no Performance tab any more: leaving the assessment lands back on
-    # the course page, which is where the score tile and the certificate block
-    # now live. (The score tile's "See Details in 'Performance' Tab" is a plain
-    # label and navigates nowhere.)
+
     @think_lti
     Scenario: User validates Dev-Think performance details
         When the user clicks on the Assessment back arrow button
         Then the user should be navigated to the Performance page
-
-        # REMOVED BY THE REDESIGN: the course-level Overall Score and Overall
-        # Progress widgets are gone. What the page shows instead is the
-        # assessment score tile (the Final Score step below) and each section's
-        # "n/m Lesson Completed" status.
-        # Then the user should be able to see the Overall Score
-        # And the user should be able to see the Overall Progress
         Then the user should be able to see the Final Score
-        # The earned-certificate block is headed "Congratulations !" now and its
-        # action reads "Download Certificate".
         And the user should be able to see the "Congratulations" section
         And the user should be able to see the certificate eligibility message
         And the user should be able to see the "Download Certificate" option and click on the "Download certificate" button
@@ -431,13 +392,7 @@ Scenario:User validates Dev-Think LTI course,completes Think activities and asse
         And the user should be able to see the "Earned Micorcertificates" card and click on the earned microcertificate button
         And the user should be able to see the "Earned Microcertifacate" details with download & share certificate buttons
         And the user should be able to download the "Microcertificate" and click on the "share certificate" button and paste it in new tab
-        # REMOVED BY THE REDESIGN: the Performance tab's assessments table
-        # (name, score, attempt date, weightage) no longer exists - the page
-        # keeps only an "Assessments" node on the CERTIFICATE PROGRESS strip.
-        # And the user should be able to see the assessment name
-        # And the user should be able to see the assessment score
-        # And the user should be able to see the attempt date
-        # And the user should be able to see the assessment weightage
+
 
     #DO-LTI course scenarios------------------------------------------------------------------------------------
     Scenario: New user enrolls in Do-LTI course using the job key and completes Do-LTI activities

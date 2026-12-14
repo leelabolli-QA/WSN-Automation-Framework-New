@@ -14,6 +14,7 @@ from behave import given, when, then
 import os
 
 from pages.Newuser.business_planner_page import BusinessPlannerPage
+from pages.Newuser.try_activity_page import TryActivityPage
 from utils.config import Config
 from utils.helpers import attach_screenshot
 
@@ -32,6 +33,19 @@ def _page(context):
     return context.business_planner_page
 
 
+def _course_page(context):
+    """BusinessPlannerPage, or TryActivityPage in an @TRY_lti scenario.
+
+    For the enrollment / certificate wordings both self-serve catalogue
+    courses share; TryActivityPage inherits these methods from
+    BusinessPlannerPage, so only the instance (and its state) differs.
+    """
+    if TryActivityPage.owns(context):
+        context.try_activity_page = TryActivityPage.for_page(context.page)
+        return context.try_activity_page
+    return _page(context)
+
+
 def _flow_page(context):
     """The page object for whichever course flow is currently running.
 
@@ -43,6 +57,11 @@ def _flow_page(context):
     active flow is all the shared definitions need.
     See ThinkActivityPage.activate().
     """
+    # The Try scenarios have no Given of their own, so they are selected by
+    # their @TRY_lti tag rather than by an activation flag.
+    if TryActivityPage.owns(context):
+        context.try_activity_page = TryActivityPage.for_page(context.page)
+        return context.try_activity_page
     # student_HPS.feature reuses the same "the user clicks on the ... tab"
     # wording, so its page object is routed to here by feature file name.
     feature_file = os.path.basename(getattr(getattr(context, "feature", None), "filename", "") or "")
@@ -87,7 +106,7 @@ def click_labelled_button(context, label):
 
 @when('the user clicks on the "{label}" option')
 def click_labelled_option(context, label):
-    _page(context).click_option(label)
+    _course_page(context).click_option(label)
     attach_screenshot(context.page, f"Clicked the '{label}' option")
 
 
@@ -169,7 +188,7 @@ def click_yes_edit_button(context):
 
 @then('the enrollment confirmation popup should be displayed')
 def verify_enrollment_popup(context):
-    _page(context).verify_enrollment_popup()
+    _course_page(context).verify_enrollment_popup()
 
 
 @then('the user should be successfully enrolled in the BusinessPlanner-LTI course')
@@ -179,7 +198,7 @@ def verify_enrolled(context):
 
 @then('the enrollment success message should be displayed')
 def verify_enrollment_success_message(context):
-    _page(context).verify_enrolled()
+    _course_page(context).verify_enrolled()
 
 
 # ---------- certificate name popup ----------
@@ -190,7 +209,7 @@ def verify_enrollment_success_message(context):
 
 @then('the certificate name confirmation popup should be displayed')
 def verify_certificate_popup(context):
-    _page(context).verify_certificate_popup()
+    _course_page(context).verify_certificate_popup()
 
 
 # ---------- answering the activity questions ----------

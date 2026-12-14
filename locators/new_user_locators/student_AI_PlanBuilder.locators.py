@@ -15,8 +15,8 @@ class StudentAIPlanBuilderLocators:
 
     ############## QUICK CHAT #########################
     QUICK_CHAT_ARROW="(//button[@aria-label='Open history'])[1]"
-    FIRST_PREVIOUS_CHAT="//ul[@data-testid='screen.ai-chat.history.goals.list']//button[@type='button']"
-
+    FIRST_PREVIOUS_CHAT="//button[.//span[normalize-space()='Explore careers options']]"
+    
     ################GENIE AI PLAN BUILDER BOTTOM CARD #########################
     GENIE_AI_PLAN_BUILDER_BOTTOM_CARD = "//form[@role='search']"
     GENIE_AI_PLAN_BUILDER_INPUT_FIELD = "(//input[@placeholder='How can I help you today?'])[1]"

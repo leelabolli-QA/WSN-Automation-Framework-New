@@ -60,9 +60,12 @@ class BusinessPlannerLocators:
     VALIDATE_BUSINESSPLANNER1_HEADING_SECOND = "(//p[text()='BusinessPlanner1'])[2]"
     VALIDATE_ASSESSMENTS_HEADING = "//p[text()='Assessments']"
     START_BUTTON_FIRST = "(//span[text()='Start'])[1]"
-    VALIDATE_REVIEW_PROFILE_BUTTON = "//button[text()='Review Profile']"
-    VALIDATE_NAME_CONTENT_CERTIFCATENAME_USERNAME = "//div[@class='name-content']"
-    CONFIRM_AND_CONTINUE_BUTTON = "//button[text()='Confirm & Continue']"
+
+    #profile name confirmationpopup
+    VALIDATE_REVIEW_PROFILE_SECTION = "//h2[normalize-space()='Check your name for your certificate']"
+    VALIDATE_NAME_CONTENT_CERTIFCATENAME_USERNAME = "//div[@class='certificate-name-display']"
+    CONFIRM_AND_CONTINUE_CHECKBOX_BUTTON = "//span[@class='certificate-name-acknowledge__box']"
+    CONFIRM_AND_CONTINUE_BUTTON = "(//button[normalize-space()='Confirm & Continue'])[1]"
     WRITE_SIMPLE_SENTENCE_TEXTAREA = "//textarea[@placeholder='Write one simple sentence. Say what you will sell, to whom, and where.']"
     CONTINUE_BUTTON = "//button[text()='Continue']"
     #the answer should not match to business idea question then below locator is used

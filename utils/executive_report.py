@@ -311,6 +311,7 @@ def collect_scenarios(results_dir: Path) -> list[dict]:
             "feature": feature,
             "role": role,
             "env": env_label,
+            "account": (labels.get("test_account") or "").strip(),
             "status": status,
             "severity": labels.get("severity", "normal"),
             "duration": round(max(0, stop - start) / 1000, 2),
@@ -356,7 +357,11 @@ def gather_meta(persona: str | None, results_dir: Path, extra_meta: dict | None)
 
     # Prefer explicit run metadata (matrix/single runner) over ambient shell ENV.
     # This avoids stale terminal values (e.g. ENV=dev) mislabeling prod reports.
-    env_name = (extra_meta.get("env") or os.getenv("ENV") or "dev").lower()
+    env_name = extra_meta.get("env") or os.getenv("ENV")
+    if not env_name:
+        from config.env_config import ENV
+        env_name = ENV
+    env_name = env_name.lower()
     env_display = {"dev": "Development", "qa": "QA", "preprod": "Pre-Prod", "prod": "Production"}.get(env_name, env_name.upper())
 
     try:
@@ -392,13 +397,11 @@ def gather_meta(persona: str | None, results_dir: Path, extra_meta: dict | None)
     }
 
 
-def gather_credentials(scenarios: list[dict], persona: str | None) -> list[dict]:
-    """Return masked credential rows for the roles that actually ran."""
-    try:
-        from utils.config import Config
-        cred_map = Config.CREDENTIALS
-    except Exception:
-        cred_map = {}
+def gather_credentials(
+    scenarios: list[dict], persona: str | None, extra_meta: dict | None = None
+) -> list[dict]:
+    """Return masked account rows for each role/environment that actually ran."""
+    from config.env_config import ENV, get_persona_credentials
 
     role_to_key = {
         "Student": "student",
@@ -409,22 +412,45 @@ def gather_credentials(scenarios: list[dict], persona: str | None) -> list[dict]
         "Institute Admin": "institute_admin",
     }
 
-    roles_present = {s["role"] for s in scenarios}
+    extra_meta = extra_meta or {}
+    default_env = (
+        extra_meta.get("env") or os.getenv("ENV") or ENV
+    ).strip().lower()
+    role_env_accounts = {
+        (
+            scenario["role"],
+            (scenario.get("env") or default_env).strip().lower(),
+            scenario.get("account", ""),
+        )
+        for scenario in scenarios
+        if scenario.get("role") in role_to_key
+    }
+
     if persona:
         # Single-persona run: trust the persona explicitly.
         pretty = {v: k for k, v in role_to_key.items()}.get(persona.lower())
         if pretty:
-            roles_present.add(pretty)
+            role_env_accounts.add((pretty, default_env, ""))
 
     rows = []
-    for role in sorted(roles_present):
+    for role, environment, used_account in sorted(role_env_accounts):
         key = role_to_key.get(role)
-        configured_username, configured_password = cred_map.get(key, ("", "")) if key else ("", "")
+        if used_account:
+            username, password = used_account, ""
+            account_label = "Entered during run"
+        else:
+            username, password = (
+                get_persona_credentials(key, environment) if key else ("", "")
+            )
+            account_label = "Configured test account" if username else "Not configured"
         rows.append({
             "role": role,
-            "username": mask_username(configured_username) if configured_username else "—",
-            "password": "••••••••" if configured_password else "—",
-            "account": "Configured test account" if configured_username else "Not configured",
+            "environment": env_pretty(environment),
+            "username": (
+                username if used_account else mask_username(username) if username else "—"
+            ),
+            "password": "••••••••" if password else "—",
+            "account": account_label,
         })
     return rows
 
@@ -589,7 +615,7 @@ def generate_executive_dashboard(results_dir, output_html, persona=None, extra_m
                 s["role"] = forced_role
 
     meta = gather_meta(persona, results_dir, extra_meta)
-    creds = gather_credentials(scenarios, persona)
+    creds = gather_credentials(scenarios, persona, extra_meta)
 
     # Relative path from the HTML location to the results dir (where the
     # screenshot attachments live), so "View screenshot" links resolve.
@@ -741,10 +767,11 @@ def generate_executive_dashboard(results_dir, output_html, persona=None, extra_m
     )
 
     cred_rows = "".join(
-        f"<tr><td>{esc(r['role'])}</td><td>{esc(r['username'])}</td>"
-        f"<td>{esc(r['password'])}</td><td>{esc(r['account'])}</td></tr>"
+        f"<tr><td>{esc(r['environment'])}</td><td>{esc(r['role'])}</td>"
+        f"<td>{esc(r['username'])}</td><td>{esc(r['password'])}</td>"
+        f"<td>{esc(r['account'])}</td></tr>"
         for r in creds
-    ) or "<tr><td colspan='4' class='muted'>No credentials resolved.</td></tr>"
+    ) or "<tr><td colspan='5' class='muted'>No credentials resolved.</td></tr>"
 
     # Module coverage table — module name is clickable to filter the Detailed
     # Test Execution table down to that module/feature.
@@ -1064,8 +1091,8 @@ def generate_executive_dashboard(results_dir, output_html, persona=None, extra_m
 
   <section>
     <h2>3 · Credentials Used</h2>
-    <p class="desc">Test accounts per role. Usernames are masked and passwords are never rendered.</p>
-    <table><thead><tr><th>User Role</th><th>Username (masked)</th><th>Password</th><th>Account</th></tr></thead>
+    <p class="desc">Test accounts used by each role and environment. Usernames are masked and passwords are never rendered.</p>
+    <table><thead><tr><th>Environment</th><th>User Role</th><th>Username (masked)</th><th>Password</th><th>Account</th></tr></thead>
     <tbody>{cred_rows}</tbody></table>
   </section>
 

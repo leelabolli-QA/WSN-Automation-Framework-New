@@ -112,7 +112,9 @@ $env:ENV="dev"; .\.venv\Scripts\python.exe scripts\run_persona_reports.py --pers
 The runner prints the generated paths, including the executive dashboard at
 `reports/html-report/faculty-executive-dashboard.html`. It does not replace the
 dashboard when no scenario results are produced. Results and reports are
-replaced on the next run of the same persona.
+replaced on the next run of the same persona. Executive dashboards include a
+masked account row for each configured or manually entered account used by a
+persona in each environment.
 
 ---
 
@@ -217,6 +219,9 @@ the same persona are replaced on each run.
 # Run specific personas only
 .\run-combined-report.ps1 -Personas student,faculty,rm
 
+# Run selected student features, while faculty and institute admin use their defaults
+.\run-combined-report.ps1 -Envs dev -Personas faculty,institute_admin,student -StudentFeatures @("student_HPS.feature", "student_CA.feature")
+
 # Run on prod environment only, in headless mode
 .\run-combined-report.ps1 -Envs prod -Headless
 
@@ -234,6 +239,7 @@ the same persona are replaced on each run.
 | Run faculty tests (prod) | `.\run-report.ps1 -Persona faculty -Env prod` |
 | Run all personas (dev & prod) | `.\run-combined-report.ps1` |
 | Run all personas (headless) | `.\run-combined-report.ps1 -Headless` |
+| Run selected student features in a combined report | `.\run-combined-report.ps1 -Envs dev -Personas faculty,institute_admin,student -StudentFeatures @("student_HPS.feature", "student_CA.feature")` |
 | Send report via email | `.\run-combined-report.ps1 -SendEmail` |
 | Preview email | `.\run-combined-report.ps1 -DryRunEmail` |
 

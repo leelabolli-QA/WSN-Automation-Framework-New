@@ -161,7 +161,13 @@ class BusinessPlannerPage(BasePage):
         # Certificate-name modal (first activity only - see the module docstring)
         '"review your certificate name" message': (BP.REVIEW_YOUR_CERTIFICATE_NAME_TEXT, "certificate", True),
         'certificate name': (BP.VALIDATE_NAME_CONTENT_CERTIFCATENAME_USERNAME, "certificate", False),
-        '"review profile" button': (BP.VALIDATE_REVIEW_PROFILE_BUTTON, "certificate", False),
+        'certificate profilename': (BP.VALIDATE_NAME_CONTENT_CERTIFCATENAME_USERNAME, "certificate", False),
+        '"check your name for your certificate" message': (
+            BP.VALIDATE_REVIEW_PROFILE_SECTION, "certificate", False),
+        # The redesigned modal ("Check your name for your certificate") has no
+        # Review Profile button any more; the older wording is kept as a soft
+        # check of the new heading so existing scenarios still read the same.
+        '"review profile" button': (BP.VALIDATE_REVIEW_PROFILE_SECTION, "certificate", True),
         '"confirm & continue" button': (BP.CONFIRM_AND_CONTINUE_BUTTON, "certificate", False),
 
         # Inside the activity (embedded LTI iframe)
@@ -794,6 +800,26 @@ class BusinessPlannerPage(BasePage):
                   "goes straight into its content")
             self._capture_activity_frame()
 
+    def tick_certificate_acknowledgement(self):
+        """Tick the redesigned modal's acknowledge checkbox, only while needed.
+
+        Confirm & Continue stays disabled until the box is ticked, so the
+        button's state decides: a second click would untick the box again.
+        Returns True when the box is ticked (now or already).
+        """
+        button = self.page.locator(BP.CONFIRM_AND_CONTINUE_BUTTON).first
+        try:
+            if button.is_enabled():
+                return True
+        except Exception:
+            pass
+        if not self._click_if_present(BP.CONFIRM_AND_CONTINUE_CHECKBOX_BUTTON,
+                                      "the certificate name acknowledge checkbox", timeout=5000):
+            print("No certificate name acknowledge checkbox on this modal")
+            return False
+        self.page.wait_for_timeout(500)
+        return True
+
     def click_confirm_and_continue(self):
         """Dismiss the certificate-name modal and land inside the activity.
 
@@ -808,6 +834,7 @@ class BusinessPlannerPage(BasePage):
                 self._capture_activity_frame()
             return
 
+        self.tick_certificate_acknowledgement()
         self._click(BP.CONFIRM_AND_CONTINUE_BUTTON, "the 'Confirm & Continue' button")
         self.page.wait_for_timeout(3000)
 

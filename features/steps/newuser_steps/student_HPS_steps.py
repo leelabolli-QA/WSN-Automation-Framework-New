@@ -81,6 +81,13 @@ def step_click_update(context):
 @then('user clicks on the "{button}" button')
 @then('user should click on the "{button}" button')
 def step_click_named_button(context, button):
+    # newuser.feature's Try scenarios write 'user clicks on the "Let me enter
+    # my job role" option and clicks on the "next" button', which this greedy
+    # pattern also matches - hand those to the Try flow.
+    from pages.Newuser.try_activity_page import TryActivityPage
+    if TryActivityPage.owns(context):
+        TryActivityPage.for_page(context.page).click_button(button)
+        return
     _hps(context).click_button_by_name(button)
 
 

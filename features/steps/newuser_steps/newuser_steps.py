@@ -1,6 +1,10 @@
+import os
+
+import allure
 from behave import given, when, then
 from pages.Newuser.new_user_page import NewUserPage
 from utils.config import Config
+from utils.executive_report import mask_username
 from utils.helpers import attach_screenshot
 
 _ORDINAL_TO_INT = {"first": 1, "second": 2, "third": 3, "fourth": 4}
@@ -18,6 +22,20 @@ def _get_page(context):
     """
     context.new_user_page = NewUserPage.for_page(context.page)
     return context.new_user_page
+
+
+def _record_report_account(context, email):
+    if not email:
+        raise ValueError("The manually entered account email is empty")
+    feature_path = getattr(context.feature, "filename", "")
+    if not feature_path:
+        raise RuntimeError("Cannot associate the entered account with a feature")
+    masked_email = mask_username(email)
+    feature_key = os.path.normcase(os.path.abspath(feature_path))
+    context.config.userdata.setdefault("executive_report_test_accounts", {})[
+        feature_key
+    ] = masked_email
+    allure.dynamic.label("test_account", masked_email)
 
 
 @given('the user opens the WSN application')
@@ -88,7 +106,10 @@ def click_ordinal_labelled_button(context, ordinal, label):
     # error - this one definition routes to whichever page object owns the flow
     # that is currently running.
     from pages.Newuser.business_planner_page import BusinessPlannerPage
-    if BusinessPlannerPage.is_active():
+    from pages.Newuser.try_activity_page import TryActivityPage
+    if TryActivityPage.owns(context):
+        TryActivityPage.for_page(context.page).click_ordinal_button(label, _ORDINAL_TO_INT[ordinal])
+    elif BusinessPlannerPage.is_active():
         BusinessPlannerPage.for_page(context.page).click_ordinal_button(label, _ORDINAL_TO_INT[ordinal])
     else:
         _get_page(context).click_ordinal_button(label, _ORDINAL_TO_INT[ordinal])
@@ -98,7 +119,8 @@ def click_ordinal_labelled_button(context, ordinal, label):
 @when('the user enters a valid email address manually')
 def enter_email_manually(context):
     new_user_page = _get_page(context)
-    new_user_page.enter_email_manually()
+    email = new_user_page.enter_email_manually()
+    _record_report_account(context, email)
 
 
 @when('the user enters the OTP manually')

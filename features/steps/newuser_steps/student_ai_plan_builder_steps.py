@@ -43,6 +43,7 @@ def ensure_explore_careers_conversation(context):
 
 
 @given('the user clicks on the input field and enters "{prompt}" and wait for the response')
+@given('the user clicks on the AI input field and enters "{prompt}" and wait for the response')
 def send_explore_careers_prompt(context, prompt):
     _page(context).send_message_and_wait(prompt)
     attach_screenshot(context.page, "Sent the Explore careers prompt and received a response")
@@ -79,6 +80,7 @@ def validate_work_interests(context):
 
 
 @then('the user clicks on the input field and enters a message "{message}" in the Quick Chat input field and waits for the response')
+@then('the user clicks on the AI input field and enters a message "{message}" in the Quick Chat input field and waits for the response')
 def send_quick_chat_message(context, message):
     _page(context).send_quick_chat_message_and_wait(message)
     attach_screenshot(context.page, "Sent a Quick Chat message and received a response")
@@ -143,6 +145,7 @@ def focus_genie_bottom_card(context):
 
 
 @then('the user clicks on the input field and enters a message "{message}" and clicks on the send arrow button')
+@then('the user clicks on the GENIE_AI_PLAN_BUILDER input field and enters a message "{message}" and clicks on the send arrow button')
 def send_genie_bottom_card_message(context, message):
     _page(context).enter_genie_message_and_send(message)
     attach_screenshot(context.page, "Sent a message from the Genie AI Plan Builder card")

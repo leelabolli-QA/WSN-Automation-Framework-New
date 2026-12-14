@@ -9,12 +9,15 @@
 .EXAMPLE
     .\run-combined-report.ps1
     .\run-combined-report.ps1 -Personas student,faculty,rm
+    .\run-combined-report.ps1 -Envs dev -Personas faculty,institute_admin,student -StudentFeatures @("student_HPS.feature", "student_CA.feature")
     .\run-combined-report.ps1 -Envs dev,prod -Headless
     .\run-combined-report.ps1 -Envs prod -Headless -SendEmail
     .\run-combined-report.ps1 -Envs prod -SendEmail -DryRunEmail   # preview only
 #>
 param(
     [string[]]$Personas,
+    # When provided, run only these feature files for the student persona.
+    [string[]]$StudentFeatures,
     [string[]]$Envs = @("dev", "prod"),
     [switch]$Headless,
     # Mail the execution summary (with the generated dashboard attached) through
@@ -37,16 +40,26 @@ $env:RUN_MODE = "matrix"
 $env:ENVS = ($Envs -join ",")
 if ($Envs.Count -eq 1) { $env:ENV = $Envs[0] }
 if ($Personas) { $env:PERSONAS = ($Personas -join ",") } else { Remove-Item Env:\PERSONAS -ErrorAction SilentlyContinue }
+if ($StudentFeatures) {
+    $env:STUDENT_FEATURES = ($StudentFeatures -join ",")
+} else {
+    Remove-Item Env:\STUDENT_FEATURES -ErrorAction SilentlyContinue
+}
 if ($Headless) { $env:HEADLESS = "true" } else { $env:HEADLESS = "false" }
 
-Write-Host "Running combined matrix | envs='$($env:ENVS)' | personas='$($env:PERSONAS)'" -ForegroundColor Cyan
+Write-Host "Running combined matrix | envs='$($env:ENVS)' | personas='$($env:PERSONAS)' | student features='$($env:STUDENT_FEATURES)'" -ForegroundColor Cyan
 
 & $python "$root\run_tests.py"
 $code = $LASTEXITCODE
 
 $dashboard = Join-Path $root "reports\allure-report-combined\executive-dashboard-combined.html"
+if (Test-Path -LiteralPath $dashboard -PathType Leaf) {
+    Write-Host "  combined dashboard -> $dashboard" -ForegroundColor DarkCyan
+} else {
+    Write-Host "Combined executive dashboard was not generated: $dashboard" -ForegroundColor Red
+    if ($code -eq 0) { $code = 1 }
+}
 Write-Host "Done (exit=$code)." -ForegroundColor Green
-Write-Host "  combined dashboard -> $dashboard" -ForegroundColor DarkCyan
 
 # Report sharing runs even when $code is non-zero: a run with failures is the
 # one stakeholders most need to see.
