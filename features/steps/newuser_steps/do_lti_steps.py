@@ -1,104 +1,191 @@
-"""Steps for features/newuser.feature > the "Do-LTI" scenarios.
+"""Steps for features/newuser.feature > the @DO_Lti scenarios ("Do- LTI_ QA"
+course).
 
-Run the WHOLE feature - `behave features/newuser.feature` - not these scenarios
-on their own. Do-LTI_QA is a BATCH course: the feature registers a brand-new
-account (email and OTP typed in by hand), joins the batch with the job key, and
-only then is the course listed under In Progress with both activities unstarted
-and the quiz with no attempts.
+Run the WHOLE @DO_Lti set in order, e.g.
+`behave features/newuser.feature --tags=@DO_Lti`. The first scenario registers
+a brand-new account (email and OTP typed in by hand) and every later scenario
+continues as that user on the same page, so a scenario run on its own has
+nothing to continue from.
 
-Only wordings unique to Do-LTI are defined here. Everything it shares with the
-Dev-Think LTI scenarios in the same feature - clicking a button, tab, card or
-course, "the user should be able to see/validate the ...", the Orientation PDF
-and the whole assessment - already has a definition in business_planner_steps.py
-or think_activity_steps.py, and behave's step registry is global, so a second
-definition would be an AmbiguousStep error. Those single definitions route to
-whichever page object owns the flow that is running (DoLtiPage.is_active()).
+Only wordings unique to the Do-LTI scenarios are defined here. The ones they
+share with the other course scenarios in the same feature - clicking a button
+or course, "the user should be able to see the ...", "the user should be
+navigated to the ... page", the enrollment and certificate popups - already
+have a definition in business_planner_steps.py, newuser_steps.py or
+try_activity_steps.py, and behave's step registry is global, so a second
+definition would be an AmbiguousStep error. The shared definitions route to
+DoLtiPage while the running scenario is tagged @DO_Lti (DoLtiPage.is_active()).
+
+Lines 532-536 of the feature are "And" steps after a "When", which behave
+treats as When steps, so their "should be able to see/click" wordings are
+registered as @when here as well.
 """
 
-from behave import given, then, when
+import parse
+from behave import register_type, then, when
 
-from utils.config import Config
-from utils.helpers import attach_screenshot
-
-try:
-    from pages.Newuser.do_lti_page import DoLtiPage
-except ImportError:
-    DoLtiPage = None
+from pages.Newuser.do_lti_page import DoLtiPage
 
 
 def _page(context):
     """Reuse one DoLtiPage for the whole feature.
 
-    The object tracks state across steps (the course URL, the activity iframe,
-    which activity is being driven) and behave discards context attributes at
-    the end of a scenario, so the instance is held on the class and reset per
-    feature by environment.py's before_feature.
+    The object tracks state across steps and scenarios (the course URL, the
+    activity iframe, which question is on screen, whether it was submitted)
+    and behave discards context attributes at the end of a scenario, so the
+    instance is held on the class.
     """
-    if DoLtiPage is None:
-        raise RuntimeError(
-            "The Do-LTI flow is unavailable because its page object or locators could not be imported."
-        )
+    DoLtiPage.owns(context)
     context.do_lti_page = DoLtiPage.for_page(context.page)
     return context.do_lti_page
 
 
-# ---------- login / navigation ----------
+# ---------- course page ----------
 
-@given('the user is enrolled in the Do-LTI batch course')
-def user_is_enrolled_in_do_lti(context):
-    # Also activates the Do-LTI flow, which is what points the shared step
-    # wordings at DoLtiPage for the rest of these scenarios.
-    _page(context).verify_logged_in(Config.BASE_URL)
+@then('the user clicks on the "{lesson}" dropdown and expands the lesson')
+def expand_lesson(context, lesson):
+    _page(context).expand_lesson(lesson)
 
 
-@when('the user opens the Courses page')
-def open_courses_page(context):
-    _page(context).open_courses_page()
-    attach_screenshot(context.page, "Programs & Courses page")
-
-
-@when('the user opens the Do-LTI course')
-def open_do_lti_course(context):
-    _page(context).open_course()
-
-
-# ---------- the Do-LTI activities ----------
+# ---------- certificate profile name popup ----------
 #
-# Written per activity rather than as one parameterised "both activities" step:
-# Do-LTI-1 and Do-LTI-2 are separate LTI launches with their own session and
-# their own questions, so the feature file describes each flow in full. The
-# implementation behind them is shared - that is where the reuse belongs.
+# Pinned to "DO-LTI-N": the Try step with the same wording expects a Try
+# activity name. This file loads first, so these lines reach this definition.
 
-@when('the user opens the {activity} activity')
-def open_activity(context, activity):
-    _page(context).open_activity(activity)
+@then('user lands on the course content screen and click on the "DO-LTI-{number:d}" activity "{button}" button again')
+def confirm_certificate_and_restart(context, number, button):
+    _page(context).confirm_certificate_and_restart(f"Do-LTI-{number}", button.lower())
 
 
-@when('the user plays the {activity} session')
-def play_session(context, activity):
-    _page(context).play_session(activity)
+# ---------- opening an activity ----------
+
+@when('the user navigated to the Do-LTI-{number:d} activity page')
+def land_on_do_activity(context, number):
+    _page(context).land_on_do_activity(f"Do-LTI-{number}")
 
 
-@then('the {activity} session should be completed')
-def verify_session_completed(context, activity):
-    _page(context).verify_session_completed(activity)
+@when('the user should be able to see the Do-LTI-{number:d} activity content')
+def verify_activity_content(context, number):
+    _page(context).verify_visible(f"Do-LTI-{number} activity content")
 
 
-@when('the user answers all {count:d} questions in the {activity} activity')
-def answer_all_do_questions(context, count, activity):
-    _page(context).answer_all_do_questions(count, activity)
+@when('the user should be able to see the Do-LTI-{number:d} activity video/session')
+def verify_activity_video(context, number):
+    _page(context).verify_visible(f"Do-LTI-{number} activity video/session")
 
 
-@then('all {count:d} questions should be answered')
-def verify_all_do_questions_answered(context, count):
-    _page(context).verify_all_do_questions_answered(count)
+@when('the user should be able to see the video controls')
+def verify_video_controls(context):
+    _page(context).verify_visible("video controls")
 
 
-@when('the user finishes the {activity} activity')
-def finish_activity(context, activity):
-    _page(context).finish_activity(activity)
+@when('the user should be able to see the "Play the scenario" button')
+def verify_play_the_scenario_button(context):
+    _page(context).verify_visible('"Play the scenario" button')
 
 
-@then('the {activity} activity should be completed')
-def verify_activity_completed(context, activity):
-    _page(context).verify_activity_completed(activity)
+@when('the user should be able to click on the "{button}" button')
+@then('the user should be able to click on the "{button}" button')
+def verify_can_click(context, button):
+    _page(context).verify_can_click(button)
+
+
+# ---------- the session video ----------
+
+@then('the session/video should start playing')
+def verify_session_playing(context):
+    _page(context).verify_session_playing()
+
+
+@then('the user should be able to watch the session until completion')
+def watch_session_until_complete(context):
+    _page(context).watch_session_until_complete()
+
+
+# ---------- the questions ----------
+
+@then('the user should be navigated to the Do Activity questions with speaker icons')
+@then('the user should be navigated to the next activity question screen with speaker icons for each question')
+def verify_question_screen(context):
+    _page(context).verify_question_screen()
+
+
+@then('then user clicks on the all speaker icons and listens to the audio for all of them')
+def play_all_speakers(context):
+    _page(context).play_all_speakers()
+
+
+@then('the user should be able to select and clicks on the {ordinal} answer radio button')
+@then('the user should be able to select and clicks on the {ordinal} option radio button')
+def select_radio_option(context, ordinal):
+    _page(context).select_options("radio", [ordinal])
+
+
+@then('the user should be able to select and clicks on the {first} and {second} option checkboxes')
+def select_checkbox_options(context, first, second):
+    _page(context).select_options("checkbox", [first, second])
+
+
+# student_B2C_try_selfserve_steps.py defines 'user should be able to see the
+# "Try again" CTA button' and behave matches step text case-insensitively, so
+# that B2C step would catch the Do-LTI line too. The DoLtiTryAgain type matches
+# "Try Again" with this exact capitalisation only: the Do-LTI line comes here,
+# the B2C wording ("Try again") stays with the B2C step, and the two patterns
+# do not collide (no AmbiguousStep).
+@parse.with_pattern(r"(?-i:Try Again)")
+def _parse_do_lti_try_again(text):
+    return text
+
+
+register_type(DoLtiTryAgain=_parse_do_lti_try_again)
+
+
+@then('user should be able to see the "{label:DoLtiTryAgain}" CTA button')
+def verify_try_again_cta(context, label):
+    _page(context).verify_try_again_visible()
+
+
+@then('the user should be able to scroll up the screen inside iframe and see the "Submit" button completely')
+def scroll_to_submit(context):
+    _page(context).scroll_to_submit()
+
+
+@then('then user clicks on the submit button and wait for the response')
+def submit_and_wait(context):
+    _page(context).submit_answer()
+
+
+@then('the user should be able to click on the "{button}" button and wait for the response')
+def click_and_wait_for_response(context, button):
+    page = _page(context)
+    if button.strip().lower() == "submit":
+        page.submit_answer()
+    else:
+        page.click_button(button)
+
+
+@then('the answer should be submitted successfully')
+def verify_answer_submitted(context):
+    _page(context).verify_answer_submitted()
+
+
+# ---------- the result screen ----------
+
+@then('the user should be navigated to the Do Activity all {count:d} questions completion screen')
+def verify_completion_screen(context, count):
+    _page(context).verify_completion_screen(count)
+
+
+@then('the user should be able to see that all {count:d} questions are completed')
+def verify_all_questions_completed(context, count):
+    _page(context).verify_all_questions_completed(count)
+
+
+@then('then user validates the activity1 card , activity2 card and activity3 card')
+def validate_activity_cards(context):
+    _page(context).validate_activity_cards()
+
+
+@then('the user should be navigated to the next step/activity')
+def verify_moved_to_next_step(context):
+    _page(context).verify_moved_to_next_step()

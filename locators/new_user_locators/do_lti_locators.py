@@ -1,1 +1,65 @@
-""
+class DoLtiLocators:
+    #####New user creation and home page validations##############
+    EXPLORE_THINGS_TO_DO_HEADING = "//h4[text()='Explore things to do']"
+    COURSES_AND_PROGRAMS_HEADING = "//h6[text()='Programs & Courses']"
+    MY_CAREER_ADVISOR_HEADING = "//h6[text()='My Career Advisor']"
+    PERSONAL_PITCH_TRAINER_HEADING = "//h6[text()='Personal Pitch Trainer']"
+    INTERVIEW_COACH_HEADING = "//h6[text()='Interview Coach']"
+    FORUMS_HEADING = "//h6[text()='Forums']"
+    COURSES_OFFERED_BY_WADHWANI_FOUNDATION_HEADING = (
+        "//h6[text()='Programs & Courses recommended by your institute']"
+        "|//h1[contains(@class,'subpage-back-header__title')]"
+        "[normalize-space()='Programs & Courses']"
+    )
+    CAROUSEL_RIGHT_ARROW_BUTTON = "//button[@class='react-multiple-carousel__arrow react-multiple-carousel__arrow--right ']"
+    DEV_TRY_ACTIVITY_HEADING = "//h4[text()='Do- LTI_ QA']"
+    COURSE_OVERVIEW_INFO_TRIGGER = "//button[@data-testid='course-details.header.overview-trigger']"
+    COURSE_OVERVIEW_MODAL = "//div[contains(@class,'course-details-header__overview-modal')]"
+    COURSE_OVERVIEW_MODAL_CLOSE = (
+          "//div[contains(@class,'course-details-header__overview-modal')]"
+          "//button[contains(@class,'responsive-drawer__close')]"
+      )
+    ABOUT_COURSE_PANEL = "//section[contains(@class,'about-course-panel')]"
+    COURSE_OVERVIEW_IMAGE_SECTION = "//img[contains(@class,'about-course-panel__thumb')]"
+    COURSE_DURATION = "//span[@data-testid='course-details.about.duration']"
+    COURSE_OVERVIEW_HEADING = COURSE_OVERVIEW_INFO_TRIGGER
+    COURSE_CONTENT_HEADING = "//div[contains(@class,'Detail-parentTab-wrapper')]"
+    COURSE_CURRICULUM_SECTION = "//section[@id='course-details-toc']"  
+    PERFORMANCE_HEADING = (
+        "//div[contains(@class,'course-completion-panel')]"
+        "|//span[contains(@class,'scoreText')]"
+    )
+    ENROLL_NOW_BUTTON = "//button[normalize-space()='Enroll Now']"
+    ENROLL_NOW_BUTTON_ON_COURSE = "//button[contains(@class,'enroll_now_btn')]"
+    NOT_NOW_BUTTON = "//button[normalize-space()='Not now']"
+    ENROLL_NOW_BUTTON_SECOND = "(//button[normalize-space()='Enroll Now'])[2]"
+
+##################### Do-LTI-1 Activity Locators#######################
+DO_LTI_MODULE_HEADING="(//p[contains(text(),'Do-LTI')])[1]"
+DO_LTI_LESSON_DROPDOWN="(//div[@class='newAccor_children_subsection_container false'])[1]"
+DO_LTI_EXPAND_ICON="(//img[@alt='expand-icon'])[1]"
+DO_LTI_1="(//span[normalize-space()='Do-LTI-1'])[1]"
+DO_LTI_1_START_BUTTON="(//span[contains(@class,'text')][normalize-space()='Start'])[1]"
+DO_LTI_1_RESUME_BUTTON="(//span[contains(@class,'text')][normalize-space()='Resume'])[1]"
+DO_LTI_2="(//span[normalize-space()='Do-LTI-2'])[1]"
+DO_LTI_2_START_BUTTON="(//span[contains(@class,'text')][normalize-space()='Start'])[2]"
+DO_LTI_2_RESUME_BUTTON="(//span[contains(@class,'text')][normalize-space()='Resume'])[2]"
+PLAY_THE_SCENARIO_BUTTON="//button[@class='ant-btn ant-btn-primary do-activity-video__btn-primary']"
+CONTINUE_BUTTON="//button[@class='ant-btn ant-btn-primary do-activity-video__btn-primary do-actvity-end-continue']"
+SPEAKER_ICON="//div[@class='each-checkbox-option']//img[@data-testid='azure-synthesis-speaker.audio-button']"
+SECOND_RADIO_BUTTON="(//span[contains(@class,'ant-radio')])[4]"
+THIRD_RADIO_BUTTON="(//span[contains(@class,'ant-radio')])[5]"
+TRY_AGAIN_BUTTON="//button[normalize-space()='Try Again']"
+SUBMIT_BUTTON="//button[normalize-space()='Submit']"
+CONTINUE_BUTTON="//button[normalize-space()='Continue']"
+FIRST_CHECKBOX_OPTION="(//span[contains(@class,'ant-checkbox')])[2]"
+THIRD_CHECKBOX_OPTION="(//span[contains(@class,'ant-checkbox')])[8]"
+FOURTH_CHECKBOX_OPTION="(//span[contains(@class,'ant-checkbox')])[12]"
+SECOND_RADIO_BUTTON="(//span[@class='ant-radio'])[2]"
+NEXT_BUTTON="//button[normalize-space()='Next']"
+ACTIVITY1_CARD="//span[normalize-space()='Activity- 01']"
+ACTIVITY2_CARD="//span[normalize-space()='Activity- 02']"
+ACTIVITY3_CARD="//span[normalize-space()='Activity- 03']"
+NEXT_LESSON_BUTTON="(//p[contains(@class,'next-lesson')])[1]"
+BACK_NAVIGATION_ARROW="(//img[@class='wf_image back-btn false no-js-ArrowLeftDark'])[1]"
+

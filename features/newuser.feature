@@ -1,6 +1,6 @@
 Feature: New_user
     @TRY_Activity
-    Scenario: New user completes registration and finishes the Dev Try Activity Self Serve course
+    Scenario: New user completes registration and validates home page after login
         Given the user opens the WSN application
         When the user clicks on "Continue with Email"
         And the user enters a valid email address manually
@@ -394,280 +394,215 @@ Scenario:User validates Dev-Think LTI course,completes Think activities and asse
         And the user should be able to download the "Microcertificate" and click on the "share certificate" button and paste it in new tab
 
 
-    #DO-LTI course scenarios------------------------------------------------------------------------------------
-    Scenario: New user enrolls in Do-LTI course using the job key and completes Do-LTI activities
+    ########################## DO-LTI course scenarios #####################################
+@DO_Lti    
 
+    Scenario: New user completes registration and home page cards validations
         Given the user opens the WSN application
-        When the user clicks on the Accounts menu
-        And the user clicks on "Join a Batch"
-        Then the user should be able to see the batch enrollment popup/page
-        And the user should be able to see the Job Key/Job Code input field
-        And the user should be able to see the "Enroll" button
-        When the user enters a valid Job Key/Job Code
-        And the user clicks on the "Enroll" button
-        Then the user should be enrolled successfully
-        And the user should be navigated to the Home page
+        When the user clicks on "Continue with Email"
+        And the user enters a valid email address manually
+        And the user enters the OTP manually
+        And the user completes the registration form
+        And the user clicks on "Submit"
+        Then the user should be registered successfully
+        When the user clicks on the "Home" button
+        Then the user should be navigated to the Home page
+        And the user scroll down the screen and user should be able to see the "Explore things to do" section
+        And the user should be able to see the "Programs & Courses" option
+        And the user should be able to see the "My Career Advisor" option
+        And the user should be able to see the "Personal Pitch Trainer" option
+        And the user should be able to see the "Interview Coach" option
+        And the user should be able to see the "Forums" option
+    
 
-    Scenario: Home Page Validation
+@DO_Lti
+    Scenario: User enrolls in the Do- LTI_ QA course and completes all required activities
+        When the user lands on the "Programs & Courses" option
+        Then user should be abl eto see the personalised preference popup and user clicks on the personalised preference close icon
+        Then user lands on the "Programs & Courses" option
+        Then the user scroll down the page and should be navigated to the Courses page
+        And the user should be able to see the "Courses offered by wadhwani foundation" section
+        And the user should be able to see the available courses
+        And the user should be able to see the "Do- LTI_ QA" course
+        And the user should be able to see the Do- LTI_ QA course image
+        And the user should be able to see the Do- LTI_ QA course duration
+        And the user should be able to see the course navigation button
 
-        Then the user should be able to see the "Home" option in the header
-        And the user should be able to see the Help icon
-        And the user should be able to see the Notifications icon
-        And the user should be able to see the user profile/menu icon
-        And the user should be able to see the "Explore things to do" section
-        And the user should be able to see the "Courses" card
-        And the user should be able to see the "Programs" card
-        And the user should be able to see the "My Career Advisor" card
-        And the user should be able to see the "Personal Pitch Trainer" card
-        And the user should be able to see the "Interview Coach" card
-        And the user should be able to see the "Career Buddy" card
-        And the user should be able to see the "Forums" card
-        And the user should be able to see the active course count on the "Courses" card
-        And the user should be able to verify that all homepage cards are displayed properly
-        And the user should be able to verify that the card names and descriptions are displayed correctly
+        When the user clicks on the "Do- LTI_ QA" course
+        Then the user should be navigated to the Do- LTI_ QA course page
+        And the user should be able to see the "Do- LTI_ QA" course title
+        And the user should be able to see the "Enroll Now" button
+        And the user should be able to see the About this cousre section with course description, course duration, course language, number of lessons and number of assessments
 
-    Scenario: Navigate to Courses
+        When the user clicks on the first "Enroll Now" button
+        Then the enrollment confirmation popup should be displayed
+        And the user should be able to see the "Start learning with your course" message
+        And the user should be able to see the "Not now" button
+        And the user should be able to see the second "Enroll Now" button
 
-        When the user clicks on the "Courses" card
-        Then the user should be navigated to the Courses page
-        And the user should be able to see the "In Progress" tab
-        And the user should be able to see the "Completed" tab
-        And the user should be able to see the Do-LTI course under the In Progress section
-        And the user should be able to see the course name "Do-LTI_QA"
-        And the user should be able to see the course type as "Batch Course"
-        And the user should be able to see the course progress
-        And the user should be able to see the certificate eligibility information
-        And the user should be able to see the "View Details" option
-        And the user should be able to see the "Resume" button
-        And the user should be able to see the "Courses Recommended by Your Institute" section
-        And the user should be able to see the recommended course cards
-        And the user should be able to see the course name, duration and navigation option for the recommended courses
+        When the user clicks on the second "Enroll Now" button
+        Then the user should be successfully enrolled in the "Dev Try Activity - Self Serve" course
+        And the enrollment success message should be displayed
+        And the user should be able to see the "Successfully Enrolled!" message
+        Then the user should be navigated to the course overview page
+        And the user should be able to see the "DO-LTI" section
+        And the user should be able to see the lesson completion status
+        And the user clicks on the "DO-LTI-Lesson" dropdown and expands the lesson 
+        And the user should be able to see the "DO-LTI-1" activity
+        And the user should be able to see the "DO-LTI-2" activity
 
-    Scenario: Do-LTI Course
+    @DO_Lti
+    Scenario: User initiates the DO-LTI consumption and validates the certificate name confirmation popup
+        When the user clicks on the "DO-LTI-1" activity "Start" button
+        Then the certificate profile name confirmation popup should be displayed
+        And the user should be able to see the "check your name for your certificate" message
+        And the user should be able to see the certificate profile name
+        And the user should be able to see the "confirm and continue checkbox" button and clicks on the "confirm and continue checkbox" button
+        And the user should be able to see the "Confirm & Continue" button 
+        Then user lands on the course content screen and click on the "DO-LTI-1" activity "Start" button again
 
-        When the user clicks on the "Resume" button for the Do-LTI course
-        Then the user should be navigated to the Do-LTI course page
-        And the user should be able to see the course name "Do-LTI_QA"
-        And the user should be able to see the "Start Course" button
-        And the user should be able to see the Overall Score
-        And the user should be able to see the Overall Progress
-        And the user should be able to see the "Overview" tab
-        And the user should be able to see the "Course Content" tab
-        And the user should be able to see the "Performance" tab
-        And the user should be able to verify that the Overview tab is selected by default
-        And the user should be able to see the "About this course" section
-        And the user should be able to see the course duration
-        And the user should be able to see the language information
-        And the user should be able to see the "View Batch" option
-
-    Scenario: Course Content
-
-        When the user clicks on the "Course Content" tab
-        Then the user should be able to see the "Orientation" section
-        And the user should be able to see the "Do-LTI" section
-        And the user should be able to see the "Assessments" section
-        And the user should be able to see the completion status for each section
-        And the user should be able to expand and collapse the sections
-        And the user should be able to see the Orientation activity
-        And the user should be able to see the Do-LTI activities
-        And the user should be able to see "Do-LTI-1"
-        And the user should be able to see "Do-LTI-2"
-
-    Scenario: Do-LTI Activity 1
-
-        When the user clicks on "Do-LTI-1"
+    @DO_Lti
+    Scenario: Do-LTI-1 Activity consumption and validation of activity content, video/session, questions and result
         Then the user should be navigated to the Do-LTI-1 activity page
-        And the user should be able to see the activity content
-        And the user should be able to see the Do-LTI activity navigation panel
-        And the user should be able to see "Do-LTI-1" in the activity navigation panel
-        And the user should be able to see "Do-LTI-2" in the activity navigation panel
-        And the user should be able to see the activity video/session
+        And the user should be able to see the Do-LTI-1 activity content
+        And the user should be able to see the Do-LTI-1 activity video/session
         And the user should be able to see the video controls
-        And the user should be able to see the Play button
-        And the user should be able to play the session
+        And the user should be able to see the "Play the scenario" button
+        And the user should be able to click on the "Play the scenario" button
 
-        When the user clicks on the Play button
+        When the user clicks on the "Play the scenario" button
         Then the session/video should start playing
         And the user should be able to watch the session until completion
         And the user should be able to see the "Continue" button after completing the session
 
         When the user clicks on the "Continue" button
-        Then the user should be navigated to the Do Activity questions
+        Then the user should be navigated to the Do Activity questions with speaker icons
+        And then user clicks on the all speaker icons and listens to the audio for all of them
         And the user should be able to see the activity question
         And the user should be able to see the available answer options
-        And the user should be able to select an answer
-        And the user should be able to see the "Submit" button
+        And the user should be able to select and clicks on the third answer radio button
+        And the user should be able to scroll up the screen inside iframe and see the "Submit" button completely
+        And then user clicks on the submit button and wait for the response
 
-        When the user selects the required answer
-        And the user clicks on the "Submit" button
+        When the user clicks on the "Submit" button
         Then the answer should be submitted successfully
         And the user should be able to see the answer result/feedback
         And the user should be able to see the "Continue" button
 
         When the user clicks on the "Continue" button
-        Then the user should be navigated to the next activity question
-        And the user should be able to select the required answer
-        And the user should be able to click on the "Submit" button
+        Then the user should be navigated to the next activity question screen with speaker icons for each question
+        And then user clicks on the all speaker icons and listens to the audio for all of them
+        And the user should be able to select and clicks on the first and third option checkboxes
+        And the user should be able to scroll up the screen inside iframe and see the "Submit" button completely
+        And the user should be able to click on the "Submit" button and wait for the response
+
+        When the user clicks on the "Submit" button
+        Then the answer should be submitted successfully
+        And the user should be able to see the answer result/feedback
+        And the user should be able to see the "Continue" button
         And the user should be able to click on the "Continue" button
 
-        When the user completes the third activity question
-        And the user selects the required answer
-        And the user clicks on the "Submit" button
-        Then the user should be able to see the result for the third question
+        When the user clicks on the "Continue" button
+        Then the user should be navigated to the next activity question screen with speaker icons for each question
+        And then user clicks on the all speaker icons and listens to the audio for all of them
+        And the user should be able to select and clicks on the second option radio button
+        And the user should be able to scroll up the screen inside iframe and see the "Submit" button completely
+        And the user should be able to click on the "Submit" button and wait for the response
+    
+        When the user clicks on the "Submit" button
+        Then the answer should be submitted successfully
+        And the user should be able to see the answer result/feedback
+        And the user should be able to see the "Continue" button
+        And the user should be able to click on the "Continue" button
+
+        When the user clicks on the "Continue" button
+        Then the user should be navigated to the Do Activity all 3 questions completion screen
         And the user should be able to see that all 3 questions are completed
         And the user should be able to see the activity result
         And the user should be able to see the score/result summary
         And the user should be able to see the "Next" button
+        And then user validates the activity1 card , activity2 card and activity3 card
 
         When the user clicks on the "Next" button
         Then the user should be navigated to the next step/activity
-        And the user should be able to see the Do-LTI activity completion status
 
-    Scenario: Do-LTI Activity 2
+@DO_Lti
+Scenario: Do-LTI-2 Activity consumption and validation of activity content, video/session, questions and result
 
-        When the user clicks on "Do-LTI-2"
-        Then the user should be navigated to the Do-LTI-2 activity page
-        And the user should be able to see the activity content
-        And the user should be able to see the Do-LTI-2 activity in the navigation panel
-        And the user should be able to see the activity video/session
-        And the user should be able to see the Play button
+        When the user navigated to the Do-LTI-2 activity page
+        And the user should be able to see the Do-LTI-2 activity content
+        And the user should be able to see the Do-LTI-2 activity video/session
         And the user should be able to see the video controls
+        And the user should be able to see the "Play the scenario" button
+        And the user should be able to click on the "Play the scenario" button
 
-        When the user clicks on the Play button
-        Then the Do-LTI-2 session/video should start playing
+        When the user clicks on the "Play the scenario" button
+        Then the session/video should start playing
         And the user should be able to watch the session until completion
-        And the user should be able to see the "Continue" button
+        And the user should be able to see the "Continue" button after completing the session
 
         When the user clicks on the "Continue" button
-        Then the user should be navigated to the Do Activity questions
-        And the user should be able to see the first question
-        And the user should be able to see all available answer options
-        And the user should be able to select the required answer
-        And the user should be able to see the "Submit" button
+        Then the user should be navigated to the Do Activity questions with speaker icons
+        And then user clicks on the all speaker icons and listens to the audio for all of them
+        And the user should be able to see the activity question
+        And the user should be able to see the available answer options
+        And the user should be able to select and clicks on the second answer radio button
+        And the user should be able to scroll up the screen inside iframe and see the "Submit" button completely
+        And then user clicks on the submit button and wait for the response
+        Then user should be able to see the "Try Again" CTA button
+        When the user clicks on the "Try Again" button
+        Then the user should be able to see the activity question again
+        And the user should be able to select and clicks on the third answer radio button
+        And the user should be able to scroll up the screen inside iframe and see the "Submit" button completely
+        And then user clicks on the submit button and wait for the response
 
-        When the user selects the required answer
-        And the user clicks on the "Submit" button
+        When the user clicks on the "Submit" button
         Then the answer should be submitted successfully
-        And the user should be able to see the result/feedback
+        And the user should be able to see the answer result/feedback
         And the user should be able to see the "Continue" button
 
         When the user clicks on the "Continue" button
-        Then the user should be navigated to the second question
-        And the user should be able to select the required answer
-        And the user should be able to click on the "Submit" button
+        Then the user should be navigated to the next activity question screen with speaker icons for each question
+        And then user clicks on the all speaker icons and listens to the audio for all of them
+        And the user should be able to select and clicks on the first and fourth option checkboxes
+        And the user should be able to scroll up the screen inside iframe and see the "Submit" button completely
+        And the user should be able to click on the "Submit" button and wait for the response
+
+        When the user clicks on the "Submit" button
+        Then the answer should be submitted successfully
+        And the user should be able to see the answer result/feedback
+        And the user should be able to see the "Continue" button
         And the user should be able to click on the "Continue" button
 
-        When the user completes the third question
-        And the user selects the required answer
-        And the user clicks on the "Submit" button
-        Then the user should be able to see the result/feedback
+        When the user clicks on the "Continue" button
+        Then the user should be navigated to the next activity question screen with speaker icons for each question
+        And then user clicks on the all speaker icons and listens to the audio for all of them
+        And the user should be able to select and clicks on the second option radio button
+        And the user should be able to scroll up the screen inside iframe and see the "Submit" button completely
+        And the user should be able to click on the "Submit" button and wait for the response
+    
+        When the user clicks on the "Submit" button
+        Then the answer should be submitted successfully
+        And the user should be able to see the answer result/feedback
+        And the user should be able to see the "Continue" button
+        And the user should be able to click on the "Continue" button
+
+        When the user clicks on the "Continue" button
+        Then the user should be navigated to the Do Activity all 3 questions completion screen
         And the user should be able to see that all 3 questions are completed
-        And the user should be able to see the final activity result
+        And the user should be able to see the activity result
+        And the user should be able to see the score/result summary
         And the user should be able to see the "Next" button
+          And then user validates the activity1 card , activity2 card and activity3 card
 
-        When the user clicks on the "Next" button
-        Then the user should be navigated to the next step
-        And the user should be able to see that the Do-LTI-2 activity is completed
-        And the user should be able to verify the updated completion status
+        When the user clicks on the "Back navigation arrow" button
+        Then the user should be navigated to the course content page
 
-    Scenario: Final Course Validation
 
-        When the user navigates back to the Course Content page
-        Then the user should be able to see the updated completion status for Do-LTI
-        And the user should be able to see the completed status for Do-LTI-1
-        And the user should be able to see the completed status for Do-LTI-2
-        And the user should be able to verify that the completed activities are marked with the completed/tick indicator
 
-    Scenario: Orientation Completion
+############################### Collaborate LTI course scenarios #####################################
 
-        When the user completes the Orientation PDF
-        Then the user should be able to proceed to the Assessment section
-        And the user should be able to see the "Assessments" section
-        And the user should be able to see the assessment activity
 
-    Scenario: Start Assessment
-
-        When the user clicks on the "Attempt quiz" button
-        Then the user should be able to start the assessment
-        And the user should be able to see the quiz navigation
-        And the user should be able to see 5 questions
-        And the user should be able to see the question and available answer options
-
-    Scenario: Answer Assessment Questions
-
-        When the user answers all 5 questions
-        And the user clicks on the "Next" button for each question
-        Then the user should be navigated to the next question
-        And the user's answer should be saved
-        And the user should be able to navigate between the questions using the quiz navigation
-
-    Scenario: Finish Assessment
-
-        When the user completes all 5 questions
-        And the user clicks on the "Finish attempt" button
-        Then the user should be able to see the quiz summary page
-        And the user should be able to see the status of each question
-        And the user should be able to see the "Back" button
-        And the user should be able to see the "Submit all and finish" button
-
-    Scenario: Submit Assessment Confirmation
-
-        When the user clicks on the "Submit all and finish" button
-        Then the user should be able to see the "Submit all your answers and finish?" popup
-        And the user should be able to see the confirmation message
-        And the user should be able to see the "Cancel" button
-        And the user should be able to see the "Submit all and finish" button
-
-        When the user clicks on the "Cancel" button
-        Then the popup should be closed
-        And the user should remain on the quiz summary page
-
-        When the user clicks on the "Submit all and finish" button in the popup
-        Then the user should be able to see the quiz score page
-
-    Scenario: Quiz Score Validation
-
-        Then the user should be able to validate the total number of questions
-        And the user should be able to validate the number of answered questions
-        And the user should be able to validate the number of correct answers
-        And the user should be able to validate the number of partially correct answers
-        And the user should be able to validate the number of incorrect answers
-        And the user should be able to validate the overall score
-        And the user should be able to see the quiz completion status
-
-    Scenario: Finish Quiz Review
-
-        When the user clicks on the "Finish review" button
-        Then the user should be navigated back to the Assessment page
-        And the user should be able to see the Assessment page
-        And the user should be able to see the assessment completion status
-
-    Scenario: Navigate to Performance
-
-        When the user clicks on the Assessment back arrow button
-        Then the user should be navigated to the Performance page
-
-    Scenario: Performance Page Validation
-
-        Then the user should be able to see the "Overall Score"
-        And the user should be able to see the "Overall Progress"
-        And the user should be able to see the "Final Score"
-        And the user should be able to see the final score percentage
-        And the user should be able to see the "Your Certificate Is Available" section
-        And the user should be able to see the certificate eligibility message
-        And the user should be able to see the "Download" option
-        And the user should be able to see the "Share" option
-
-    Scenario: Assessment Details Validation
-
-        Then the user should be able to see the "Assessments" section
-        And the user should be able to see the assessment name
-        And the user should be able to see the assessment score
-        And the user should be able to see the assessment attempt date
-        And the user should be able to see the assessment weightage
-        And the user should be able to verify that the displayed assessment score is correct
-        And the user should be able to verify that the assessment attempt date is displayed
-        And the user should be able to verify that the assessment weightage is displayed correctly
 
 
 
@@ -717,7 +652,7 @@ Scenario:User validates Dev-Think LTI course,completes Think activities and asse
             | @domain.com           |
             | newuser@@domain.com   |
 
-        #     behave features/newuser.feature --tags=@negative --tags=~@known_defect
+##################################### behave features/newuser.feature --tags=@negative --tags=~@known_defect
         @known_defect
         Examples: Invalid email addresses the app currently accepts
             | email                 |

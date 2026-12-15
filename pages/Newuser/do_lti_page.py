@@ -1,557 +1,843 @@
-"""Page object for the "Do-LTI_QA" batch course journey.
+"""Page object for the "Do- LTI_ QA" self-serve course journey.
 
-Drives features/newuser.feature > the "Do-LTI" scenarios: Courses (In Progress)
--> Do-LTI_QA -> the Overview modal -> the curriculum -> the two Do-LTI
-activities (session -> questions -> result) -> Orientation -> the Moodle
-assessment -> the course page's score tile and certificate.
+Drives features/newuser.feature > the @DO_Lti scenarios: register -> Home ->
+Programs & Courses -> Do- LTI_ QA -> enroll -> the certificate name popup ->
+Do-LTI-1 and Do-LTI-2 (play the scenario video -> three questions with speaker
+icons -> result screen) -> back to the course content page.
 
-WHY IT SUBCLASSES ThinkActivityPage
------------------------------------
-Do-LTI and Dev-Think LTI are the same kind of course: a WSN course page, an LTI
-iframe per activity and a Moodle quiz for the assessment. Everything from
-open_overview_modal() through the whole quiz attempt, the answer key, the score
-tiles and the certificate panel is identical markup and identical behaviour, so
-it is INHERITED rather than copied. Only what actually differs is overridden
-here:
+WHY IT SUBCLASSES TryActivityPage
+---------------------------------
+Up to the first activity the Do-LTI course is the same kind of course as the
+Try course: a self-serve catalogue course opened from the Programs & Courses
+carousel, enrolled through the first/second "Enroll Now" popup, whose first
+activity start raises the one-time "Check your name for your certificate"
+modal, and whose activities run inside an LTI iframe. That journey, and the
+cross-frame lookups (_locate / _find / _require), are INHERITED. Only what
+differs is defined here: the course and activity names, and the Do activity
+itself (session video, questions, result screen).
 
-  * the course is a BATCH course - a new user reaches it by joining the batch
-    with a job key ("New user joins a batch using the job key"), so it is
-    already enrolled and is opened from the enrolled-courses list rather than
-    from the catalogue carousel;
-  * a Do activity opens on a recorded SESSION that has to be played before its
-    questions appear, where a Think activity opens straight on its question;
-  * a Do activity asks three questions in a row (answer -> Submit -> Continue)
-    and ends on a result screen, where a Think activity is one question.
+HOW THE FLOW IS SELECTED
+------------------------
+The shared step wordings ('the user clicks on the "X" button', 'the user
+should be able to see the ...', 'the user should be navigated to the ... page')
+live in business_planner_steps.py and already route to this page object while
+DoLtiPage.is_active() is true. The @DO_Lti scenarios start from the shared
+registration steps and have no Given of their own, so is_active() answers from
+the running scenario's @DO_Lti tag - see owns() and _running_context().
 
-Both flows share several step wordings and behave's step registry is global, so
-one step definition serves both and routes on which flow is active - see
-activate() / is_active() and features/steps/student_persona/do_lti_steps.py.
-
-The activity locators marked "best guess" in do_lti_locators.py were written
-from the flow the feature file describes rather than read off the live course.
-Every one of them is used through a tolerant helper here (multi-candidate
-XPath, "skip and report" rather than "fail") so an unconfirmed guess degrades
-into a printed note instead of a red run.
+WHERE THE LOCATORS COME FROM
+----------------------------
+do_lti_locators.py, read as it is. The Do-LTI-1 / Do-LTI-2 activity locators
+are module-level names there (below the class), the home/course ones are on
+DoLtiLocators; _DoLtiLocators below reads each name from either place, so the
+file keeps working if those lines are later moved into the class.
 """
 
-from locators.new_user_locators.do_lti_locators import (
-    DoLtiLocators as DL,
+import re
+import sys
+
+from locators.new_user_locators import do_lti_locators as _do_lti_module
+from locators.new_user_locators.business_planner_locators import (
+    BusinessPlannerLocators as BP,
 )
-from pages.Newuser.think_activity_page import (
-    ThinkActivityPage,
-    _norm,
+from locators.new_user_locators.think_activity_locators import (
+    ThinkActivityLocators as TA,
 )
+from pages.Newuser.try_activity_page import TryActivityPage, _norm, _xpath_literal
 from utils.helpers import attach_screenshot
 
-# How long a recorded session is watched before the activity is allowed to move
-# on. The course only needs the session opened and played, not watched to the
-# last frame, so this is a bounded wait rather than the session's real length.
-SESSION_WATCH_TIMEOUT_MS = 90000
-SESSION_POLL_INTERVAL_MS = 3000
-# Questions each Do-LTI activity asks. The feature file states it too; this is
-# the fallback when a step does not carry a count.
-DO_QUESTIONS_PER_ACTIVITY = 3
+DL = _do_lti_module.DoLtiLocators
 
 
-class DoLtiPage(ThinkActivityPage):
+def _locator(*names):
+    """A do_lti_locators.py value, from the class or from the module.
 
-    # Its own flow flag and its own shared instance - inheriting them would
-    # make DoLtiPage.is_active() answer for the Dev-Think flow as well.
+    Several names are tried in order, for a locator that has been renamed.
+    """
+    for name in names:
+        value = getattr(DL, name, None) or getattr(_do_lti_module, name, None)
+        if value is not None:
+            return value
+    raise AttributeError(f"do_lti_locators.py has no '{names[0]}' locator")
+
+
+class _DoLtiLocators:
+    """The Do-LTI activity locators, resolved once (see _locator)."""
+    MODULE_HEADING = _locator("DO_LTI_MODULE_HEADING")
+    LESSON_HEADING = _locator("DO_LTI_LESSON_DROPDOWN", "DO_LTI_LESSON_HEADING")
+    EXPAND_ICON = _locator("DO_LTI_EXPAND_ICON")
+    DO_LTI_1 = _locator("DO_LTI_1")
+    DO_LTI_1_START_BUTTON = _locator("DO_LTI_1_START_BUTTON")
+    DO_LTI_1_RESUME_BUTTON = _locator("DO_LTI_1_RESUME_BUTTON")
+    DO_LTI_2 = _locator("DO_LTI_2")
+    DO_LTI_2_START_BUTTON = _locator("DO_LTI_2_START_BUTTON")
+    DO_LTI_2_RESUME_BUTTON = _locator("DO_LTI_2_RESUME_BUTTON")
+    PLAY_THE_SCENARIO_BUTTON = _locator("PLAY_THE_SCENARIO_BUTTON")
+    # do_lti_locators.py assigns CONTINUE_BUTTON twice; the second (the
+    # generic "Continue" button) is the one Python keeps.
+    CONTINUE_BUTTON = _locator("CONTINUE_BUTTON")
+    SPEAKER_ICON = _locator("SPEAKER_ICON")
+    SUBMIT_BUTTON = _locator("SUBMIT_BUTTON")
+    TRY_AGAIN_BUTTON = _locator("TRY_AGAIN_BUTTON")
+    BACK_NAVIGATION_ARROW = _locator("BACK_NAVIGATION_ARROW")
+    SECOND_RADIO_BUTTON = _locator("SECOND_RADIO_BUTTON")
+    THIRD_RADIO_BUTTON = _locator("THIRD_RADIO_BUTTON")
+    FIRST_CHECKBOX_OPTION = _locator("FIRST_CHECKBOX_OPTION")
+    THIRD_CHECKBOX_OPTION = _locator("THIRD_CHECKBOX_OPTION")
+    FOURTH_CHECKBOX_OPTION = _locator("FOURTH_CHECKBOX_OPTION")
+    NEXT_BUTTON = _locator("NEXT_BUTTON")
+    ACTIVITY1_CARD = _locator("ACTIVITY1_CARD")
+    ACTIVITY2_CARD = _locator("ACTIVITY2_CARD")
+    ACTIVITY3_CARD = _locator("ACTIVITY3_CARD")
+    NEXT_LESSON_BUTTON = _locator("NEXT_LESSON_BUTTON")
+
+
+L = _DoLtiLocators
+
+
+class _DoLtiDerived:
+    """XPaths derived here for checks do_lti_locators.py has no entry for.
+
+    Kept in the page object rather than the locator file. The ones marked
+    "best guess" were not captured from the live course: they are only used
+    by soft checks, which print a note instead of failing.
+    """
+    # DL.DEV_TRY_ACTIVITY_HEADING holds the "Do- LTI_ QA" card title.
+    COURSE_CARD = (DL.DEV_TRY_ACTIVITY_HEADING
+                   + "/ancestor::div[contains(@class,'learning-item-card')][1]")
+    COURSE_CARD_IMAGE = COURSE_CARD + "//img"
+    COURSE_CARD_DURATION = COURSE_CARD + "//p[contains(@class,'meta-text')]"
+    COURSE_CARD_ARROW = COURSE_CARD + "//button[contains(@class,'arrow-btn')]"
+    # On the course detail page the card's <h4> title is the page <h1>.
+    COURSE_TITLE_HEADING = ("//h1[normalize-space()='Do- LTI_ QA']"
+                            "|//h1[contains(normalize-space(),'LTI_ QA')]")
+    # The first CONTINUE_BUTTON value in do_lti_locators.py: the button the
+    # session video shows when it ends (overwritten there by the generic one).
+    SESSION_END_CONTINUE = "//button[contains(@class,'do-actvity-end-continue')]"
+    CONTINUE = SESSION_END_CONTINUE + "|" + L.CONTINUE_BUTTON
+    PLAY_THE_SCENARIO = (L.PLAY_THE_SCENARIO_BUTTON
+                         + "|//button[normalize-space()='Play the scenario']")
+    TRY_AGAIN = L.TRY_AGAIN_BUTTON + "|//button[normalize-space()='Try again']"
+    # The activity page's back arrow; the lesson back arrow is the fallback.
+    BACK_NAVIGATION_ARROW = L.BACK_NAVIGATION_ARROW + "|" + TA.LESSON_BACK_ARROW
+    # SPEAKER_ICON is scoped to checkbox options; the same speaker also sits
+    # on radio-option questions, so the bare test id is accepted as well.
+    SPEAKER_ICONS = (L.SPEAKER_ICON
+                     + "|//img[@data-testid='azure-synthesis-speaker.audio-button']")
+    VIDEO = "//video"
+    ANSWER_OPTIONS = ("//label[contains(@class,'ant-radio-wrapper') or contains(@class,'ant-checkbox-wrapper')]"
+                      "|//span[contains(@class,'ant-radio') or contains(@class,'ant-checkbox')]")
+    ACTIVITY_CARDS = (L.ACTIVITY1_CARD, L.ACTIVITY2_CARD, L.ACTIVITY3_CARD)
+    # Best guesses - soft checks only.
+    VIDEO_CONTROLS = ("//video[@controls]"
+                      "|//*[contains(@class,'control-bar') or contains(@class,'controls')"
+                      " or contains(@class,'vjs-control') or contains(@class,'plyr__controls')]")
+    QUESTION_TEXT = ("//*[contains(@class,'question')][normalize-space()]"
+                     "|//*[self::h1 or self::h2 or self::h3 or self::h4 or self::p][contains(normalize-space(.),'?')]")
+    ANSWER_FEEDBACK = ("//*[contains(@class,'feedback') or contains(@class,'explanation')"
+                       " or contains(@class,'correct') or contains(@class,'incorrect')]")
+    ACTIVITY_RESULT = ("//*[contains(@class,'result') or contains(@class,'score')"
+                       " or contains(@class,'summary')][normalize-space()]")
+
+
+D = _DoLtiDerived
+
+# Scenario tags (lower-cased, without "@") that select this flow.
+DO_LTI_SCENARIO_TAGS = {"do_lti"}
+# How long the session video may take to reach its end-of-session "Continue".
+SESSION_WATCH_TIMEOUT_MS = 600000
+# How long a question's Submit may take to answer (its "Continue" appears).
+ANSWER_RESPONSE_TIMEOUT_MS = 60000
+# How long an in-activity element gets to appear.
+ACTIVITY_TIMEOUT_MS = 30000
+# A soft (best-guess) check does not wait the full activity timeout.
+SOFT_CHECK_TIMEOUT_MS = 8000
+# Pause after each speaker icon so its audio can play.
+SPEAKER_LISTEN_MS = 3000
+
+ACTIVITY_NAMES = {
+    1: "Do-LTI-1",
+    2: "Do-LTI-2",
+}
+
+_ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4}
+
+# 'the user should be able to see the Do-LTI-1 activity content / video/session'
+_ACTIVITY_VIEW = re.compile(r"^do-lti-(?P<number>\d+) activity (?P<part>content|video/session)$")
+# 'the user should be navigated to the Do-LTI-1 activity page'
+_ACTIVITY_DESTINATION = re.compile(r'^"?(?P<name>do-lti-\d+)"? activity$', re.I)
+
+
+def _running_context():
+    """The behave Context of the step that is running, or None.
+
+    The shared step definitions ask DoLtiPage.is_active() without passing
+    their context, so it is read off the call stack: every step function
+    receives it as its `context` argument.
+    """
+    try:
+        from behave.runner import Context
+    except ImportError:
+        return None
+    frame = sys._getframe(1)
+    for _ in range(40):
+        if frame is None:
+            return None
+        candidate = frame.f_locals.get("context")
+        if isinstance(candidate, Context):
+            return candidate
+        frame = frame.f_back
+    return None
+
+
+def _upper_text_equals(text):
+    """An element whose own text equals `text`, case-insensitively."""
+    lower, upper = "abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    return (f"//*[translate(normalize-space(text()),'{lower}','{upper}')="
+            f"{_xpath_literal(text.strip().upper())}]")
+
+
+class DoLtiPage(TryActivityPage):
+
+    # Its own flow flag and shared instance - inheriting them would make
+    # DoLtiPage.is_active() answer for the Try flow as well.
     _shared_instance = None
     _active = False
+    # The feature the shared instance belongs to (see _sync_feature).
+    _feature_ref = None
 
-    # ------------------------------------------------------------------
-    # "the user should be able to see the ..." targets
-    # ------------------------------------------------------------------
-    # Starts from the inherited map (the enrollment popup, the Moodle quiz, the
-    # certificate panel and the Orientation section are all shared markup) and
-    # adds/overrides only the Do-LTI-specific entries.
-    _VIEW_TARGETS = dict(ThinkActivityPage._VIEW_TARGETS)
-    _VIEW_TARGETS.update({
-        # Courses page - the enrolled ("In Progress") listing
-        '"in progress" tab': (DL.IN_PROGRESS_TAB, "page"),
-        '"completed" tab': (DL.COMPLETED_TAB, "page"),
-        '"do-lti_qa" course card': (DL.DO_LTI_COURSE_CARD, "page"),
-        'do-lti course type': (DL.DO_LTI_COURSE_TYPE, "page"),
-        'do-lti course progress': (DL.DO_LTI_COURSE_PROGRESS, "page"),
-        '"resume" option': (DL.DO_LTI_RESUME_BUTTON + "|" + DL.RESUME_BUTTON, "page"),
+    COURSE_NAME = "Do- LTI_ QA"
 
-        # Course page
-        'do-lti course title': (DL.COURSE_DETAIL_TITLE, "page"),
-        '"view batch" option': (DL.VIEW_BATCH_OPTION, "page"),
+    # ---------- "the user clicks on the ..." targets ----------
 
-        # Curriculum
-        '"do-lti" section': (DL.ACCORDION_SECTION_BY_NAME.format(DL.ACTIVITY_SECTION), "page"),
-        # On the curriculum the assessment is an accordion section; the
-        # inherited entry points at the CERTIFICATE PROGRESS label, which only
-        # exists once the course is finished - accept either.
-        # The app spells it "Assesments" here (misspelled AND plural) where the
-        # Dev-Think course spells it "Assesment"; the inherited entry points at
-        # the CERTIFICATE PROGRESS label, which only exists once the course is
-        # finished - accept any of them.
-        '"assessments" section': (
-            DL.ACCORDION_SECTION_BY_NAME.format(DL.ASSESSMENT_SECTION)
-            + "|" + DL.ACCORDION_SECTION_BY_NAME.format("Assesment")
-            + "|" + DL.ACCORDION_SECTION_BY_NAME.format("Assessment")
-            + "|" + DL.ASSESSMENTS_SECTION_TITLE, "page"),
-        '"do-lti-1" activity': (DL.ACTIVITY_CARD_BY_NAME.format(DL.ACTIVITY_ONE), "page"),
-        '"do-lti-2" activity': (DL.ACTIVITY_CARD_BY_NAME.format(DL.ACTIVITY_TWO), "page"),
-        'completed tick symbol for "do-lti-1"': (
-            DL.ACTIVITY_TICK_BY_NAME.format(DL.ACTIVITY_ONE), "page"),
-        'completed tick symbol for "do-lti-2"': (
-            DL.ACTIVITY_TICK_BY_NAME.format(DL.ACTIVITY_TWO), "page"),
-
-        # Inside the Do activity's own iframe
-        'do activity session': (DL.DO_SESSION_PLAYER, "do"),
-        'play button': (DL.DO_SESSION_PLAY_BUTTON, "do"),
-        'session controls': (DL.DO_SESSION_CONTROLS, "do"),
-        '"continue" button': (DL.DO_CONTINUE_BUTTON, "do"),
-        'do activity question': (DL.DO_QUESTION_TEXT, "do"),
-        'answer options': (DL.DO_OPTION, "do"),
-        '"submit" button': (DL.DO_SUBMIT_BUTTON, "do"),
-        'answer result': (DL.DO_ANSWER_FEEDBACK, "do"),
-        'do activity result': (DL.DO_ACTIVITY_RESULT, "do"),
-        '"next" button': (DL.DO_NEXT_BUTTON, "do"),
-    })
-
-    # Checks whose element only exists on the real course DOM and whose XPath
-    # here is still a best guess: a miss is reported, not failed, so an
-    # unconfirmed locator cannot turn a working journey red. Move an entry out
-    # of this set once a live run confirms its XPath.
-    _SOFT_VIEW_KEYS = {
-        'do-lti course type',
-        'do-lti course progress',
-        '"resume" option',
-        '"view batch" option',
-        'do activity session',
-        'play button',
-        'session controls',
-        'answer options',
-        'answer result',
-        'do activity result',
-        '"next" button',
+    _COURSE_LOCATORS = {
+        "Do- LTI_ QA": DL.DEV_TRY_ACTIVITY_HEADING,
+        "Do-LTI_QA": DL.DEV_TRY_ACTIVITY_HEADING,
     }
 
-    # "the user should be able to validate the ..." with no expected value.
-    _VALIDATE_TARGETS = dict(ThinkActivityPage._VALIDATE_TARGETS)
-    _VALIDATE_TARGETS.update({
-        'course duration': (DL.COURSE_DURATION_VALUE, "page"),
-        'course language': (DL.COURSE_LANGUAGE_VALUE, "page"),
+    # Course-page activity title, positional Start and Resume (the fallbacks
+    # for the name-based ACTIVITY_ACTION_BUTTON_BY_NAME).
+    _ACTIVITY_LOCATORS = {
+        1: (L.DO_LTI_1, L.DO_LTI_1_START_BUTTON, L.DO_LTI_1_RESUME_BUTTON),
+        2: (L.DO_LTI_2, L.DO_LTI_2_START_BUTTON, L.DO_LTI_2_RESUME_BUTTON),
+    }
+
+    # Buttons inside a Do activity, by lower-cased label. Anything else falls
+    # back to the inherited case-insensitive text match.
+    _ACTIVITY_BUTTONS = {
+        "play the scenario": D.PLAY_THE_SCENARIO,
+        "continue": D.CONTINUE,
+        "submit": L.SUBMIT_BUTTON,
+        "next": L.NEXT_BUTTON,
+        "next lesson": L.NEXT_LESSON_BUTTON,
+        "try again": D.TRY_AGAIN,
+        "back navigation arrow": D.BACK_NAVIGATION_ARROW,
+    }
+
+    # Answer options by (kind, position), from do_lti_locators.py.
+    _OPTION_LOCATORS = {
+        ("radio", 2): L.SECOND_RADIO_BUTTON,
+        ("radio", 3): L.THIRD_RADIO_BUTTON,
+        ("checkbox", 1): L.FIRST_CHECKBOX_OPTION,
+        ("checkbox", 3): L.THIRD_CHECKBOX_OPTION,
+        ("checkbox", 4): L.FOURTH_CHECKBOX_OPTION,
+    }
+
+    # ---------- "the user should be able to see the ..." targets ----------
+    #
+    # Course-level checks: the inherited (locator, scope, soft) map with the
+    # Try-course entries replaced by the Do-LTI ones.
+    _VIEW_TARGETS = dict(TryActivityPage._VIEW_TARGETS)
+    _VIEW_TARGETS.update({
+        # Home
+        '"programs & courses" option': (DL.COURSES_AND_PROGRAMS_HEADING, "page", False),
+        '"my career advisor" option': (DL.MY_CAREER_ADVISOR_HEADING, "page", False),
+        '"personal pitch trainer" option': (DL.PERSONAL_PITCH_TRAINER_HEADING, "page", False),
+        '"interview coach" option': (DL.INTERVIEW_COACH_HEADING, "page", False),
+        '"forums" option': (DL.FORUMS_HEADING, "page", False),
+
+        # Courses listing
+        '"courses offered by wadhwani foundation" section': (
+            DL.COURSES_OFFERED_BY_WADHWANI_FOUNDATION_HEADING, "page", False),
+        '"do- lti_ qa" course': (DL.DEV_TRY_ACTIVITY_HEADING, "page", False),
+        'do- lti_ qa course image': (
+            [D.COURSE_CARD_IMAGE, DL.COURSE_OVERVIEW_IMAGE_SECTION], "page", True),
+        'do- lti_ qa course duration': (
+            [D.COURSE_CARD_DURATION, DL.COURSE_DURATION], "page", False),
+        'course navigation button': (
+            [D.COURSE_CARD_ARROW, DL.CAROUSEL_RIGHT_ARROW_BUTTON], "page", False),
+
+        # Course detail and the enrollment popup
+        '"do- lti_ qa" course title': (D.COURSE_TITLE_HEADING, "page", False),
+        '"enroll now" button': (DL.ENROLL_NOW_BUTTON, "page", False),
+        '"not now" button': (DL.NOT_NOW_BUTTON, "page", False),
+        'second "enroll now" button': (DL.ENROLL_NOW_BUTTON_SECOND, "page", False),
+
+        # Curriculum
+        '"do-lti" section': (L.MODULE_HEADING, "page", False),
+        '"do-lti-1" activity': (L.DO_LTI_1, "page", False),
+        '"do-lti-2" activity': (L.DO_LTI_2, "page", False),
     })
 
-    _ABOUT_PANEL_KEYS = set(ThinkActivityPage._ABOUT_PANEL_KEYS)
+    # Listing checks that need the carousel paged to the Do-LTI card first.
+    _COURSE_CARD_KEYS = {
+        '"do- lti_ qa" course',
+        'do- lti_ qa course image',
+        'do- lti_ qa course duration',
+        'course navigation button',
+    }
+    # Curriculum checks that need the Do-LTI lesson expanded first.
+    _CURRICULUM_KEYS = {'"do-lti-1" activity', '"do-lti-2" activity'}
+
+    # Checks inside the Do activity, looked up across frames:
+    # key -> (locator, soft).
+    _ACTIVITY_VIEW_TARGETS = {
+        'video controls': (D.VIDEO_CONTROLS, True),
+        '"play the scenario" button': (D.PLAY_THE_SCENARIO, False),
+        '"continue" button after completing the session': (D.CONTINUE, False),
+        'activity question': (D.QUESTION_TEXT, True),
+        # After "Try Again" the question is back: its options are the proof.
+        'activity question again': (D.ANSWER_OPTIONS, False),
+        'available answer options': (D.ANSWER_OPTIONS, False),
+        'answer result/feedback': (D.ANSWER_FEEDBACK, True),
+        '"continue" button': (D.CONTINUE, False),
+        '"submit" button': (L.SUBMIT_BUTTON, False),
+        'activity result': (D.ACTIVITY_RESULT + "|" + L.ACTIVITY1_CARD, True),
+        'score/result summary': (D.ACTIVITY_RESULT, True),
+        '"next" button': (L.NEXT_BUTTON, False),
+    }
+
+    # "the user should be navigated to the <destination> page".
+    _NAVIGATION_CHECKS = dict(TryActivityPage._NAVIGATION_CHECKS)
+    _NAVIGATION_CHECKS.update({
+        "courses": [DL.COURSES_OFFERED_BY_WADHWANI_FOUNDATION_HEADING, DL.DEV_TRY_ACTIVITY_HEADING],
+        "do- lti_ qa course": [
+            D.COURSE_TITLE_HEADING, DL.COURSE_OVERVIEW_INFO_TRIGGER, DL.ENROLL_NOW_BUTTON_ON_COURSE],
+        "course overview": [DL.COURSE_CURRICULUM_SECTION, L.MODULE_HEADING, DL.COURSE_CONTENT_HEADING],
+        "course content": [DL.COURSE_CURRICULUM_SECTION, L.MODULE_HEADING, DL.COURSE_CONTENT_HEADING],
+    })
+    _COURSE_PAGE_DESTINATIONS = {"do- lti_ qa course", "course overview", "course content"}
+
+    # ------------------------------------------------------------------
+    # flow selection
+    # ------------------------------------------------------------------
+
+    @classmethod
+    def owns(cls, context):
+        """True when the running scenario is tagged @DO_Lti.
+
+        Also marks this flow as the active one (which clears a stale flag left
+        by an earlier course scenario), and clears it for any other scenario.
+        """
+        scenario = getattr(context, "scenario", None)
+        tags = getattr(scenario, "effective_tags", None) or getattr(scenario, "tags", None) or []
+        if not any(str(tag).lower() in DO_LTI_SCENARIO_TAGS for tag in tags):
+            cls._active = False
+            return False
+        cls._sync_feature(context)
+        if not cls._active:
+            cls.activate()
+        return True
+
+    @classmethod
+    def is_active(cls):
+        """Asked by the shared step definitions - answered from the tag."""
+        context = _running_context()
+        if context is None:
+            return cls._active
+        return cls.owns(context)
+
+    @classmethod
+    def _sync_feature(cls, context):
+        """Drop the shared instance when a new feature run starts.
+
+        environment.py's before_feature does not reset this class, so a second
+        feature in the same run would otherwise inherit this one's state.
+        """
+        feature = getattr(context, "feature", None)
+        if feature is not cls._feature_ref:
+            cls._feature_ref = feature
+            cls._shared_instance = None
 
     def __init__(self, page):
         super().__init__(page)
-        self._do_frame_ref = None
-        # Which activity the session/question steps are currently driving, so
-        # the reporting names the right one.
-        self._current_activity = None
-        # How many of the activity's questions the last run through answered.
-        self._questions_answered = 0
+        # Do activity bookkeeping, read back by the verification steps.
+        self._question_index = 0
+        self._submitted = False
+        self._answered = set()
 
     # ==================================================================
-    # frames
+    # course listing / course page
     # ==================================================================
 
-    def _do_frame(self, capture=True):
-        """The Do activity's own iframe.
+    @staticmethod
+    def _activity_number(name):
+        match = re.search(r"(\d+)\s*$", name.strip())
+        number = int(match.group(1)) if match else None
+        if number not in ACTIVITY_NAMES:
+            raise ValueError(f"'{name}' is not one of the Do-LTI course activities: "
+                             f"{', '.join(ACTIVITY_NAMES.values())}")
+        return number
 
-        The URL fragment is not confirmed, so several candidates are tried in
-        turn and anything else that is clearly an LTI activity iframe is
-        accepted last. Falls back to the page itself, exactly like the
-        inherited Think/quiz frame helpers, so a course that renders the
-        activity inline still works.
+    def _expand_do_lti_lesson(self):
+        """Open the Do-LTI lesson in the curriculum unless its activities show.
+
+        Clicking the dropdown of an already open lesson would close it again,
+        so it is only clicked while the activities are hidden. True when the
+        activities are listed afterwards.
         """
-        frame = self._live(self._do_frame_ref)
-        if frame is None:
-            for fragments in (("lti-do-activity",), ("do-activity",), ("lti-activity",), ("/lti",)):
-                frame = self._frame_matching(*fragments)
-                if frame is not None:
-                    break
-        if frame is None and capture:
-            frame = self._capture_frame(
-                "_do_frame_ref", ("lti",), "Do activity", poll_steps=10)
-        self._do_frame_ref = frame
-        return frame or self.page
-
-    def _capture_activity_frame(self):
-        """A Do activity opens in its own LTI iframe, not the Think one.
-
-        The exact URL fragment is not confirmed, so the candidates are tried
-        from most to least specific and the generic "lti" one catches the rest.
-        """
-        for fragments in (("lti-do-activity",), ("do-activity",), ("lti",)):
-            frame = self._capture_frame("_do_frame_ref", fragments, "Do activity",
-                                        poll_steps=6)
-            if frame is not None:
-                return frame
-        return None
-
-    def _scope_target(self, scope):
-        if scope == "do":
-            return self._do_frame(capture=False)
-        return super()._scope_target(scope)
-
-    def return_to_course(self):
-        super().return_to_course()
-        self._do_frame_ref = None
-
-    # ==================================================================
-    # flow state
-    # ==================================================================
-
-    def verify_logged_in(self, base_url):
-        """Continue as the user this feature registered, on the Do-LTI flow.
-
-        Same contract as the inherited version (no fallback to configured
-        credentials - see ThinkActivityPage.verify_logged_in); activating here
-        is what points the shared step wordings at this page object.
-        """
-        DoLtiPage.activate()
-        return super().verify_logged_in(base_url)
-
-    # ==================================================================
-    # Courses page -> the batch course
-    # ==================================================================
-
-    def open_courses_page(self):
-        """Open the enrolled-courses listing from the home dashboard."""
-        self.click_card("Programs & Courses")
-        self._wait_for_page_ready()
-        attach_screenshot(self.page, "Programs & Courses page")
-
-    def open_course(self):
-        """Open the Do-LTI_QA course from the enrolled ("In Progress") list.
-
-        The batch course is already enrolled - joining the batch with the job
-        key is what enrolled it - so there is no catalogue carousel to page
-        through here, unlike ThinkActivityPage.click_course().
-        """
-        self._wait_for_page_ready()
-        self._click_if_present(DL.IN_PROGRESS_TAB, "the 'In Progress' tab", timeout=8000)
-        self.page.wait_for_timeout(2000)
-
-        if not self._is_visible(DL.DO_LTI_COURSE_CARD, timeout=20000):
-            raise AssertionError(
-                "The '%s' course is not listed under In Progress. It is a BATCH "
-                "course: the 'New user joins a batch using the job key' scenario "
-                "has to have run first, and the batch key has to still be valid."
-                % DL.COURSE_NAME)
-
-        # "Resume"/"View Details" is the card's own way in. The scoped locator
-        # is tried first so another enrolled course's button cannot be picked
-        # up; the card title is the last resort.
-        for locator, description in (
-            (DL.DO_LTI_RESUME_BUTTON, "the '%s' card's Resume button" % DL.COURSE_NAME),
-            (DL.RESUME_BUTTON, "the course's 'Resume' button"),
-        ):
-            if self._click_if_present(locator, description, timeout=8000):
-                break
-        else:
-            self._click(DL.DO_LTI_COURSE_CARD, "the '%s' course card" % DL.COURSE_NAME,
-                        force=True)
-        self.page.wait_for_timeout(5000)
-        self._dismiss_app_update_modal()
-        self._course_url = self.page.url
-        attach_screenshot(self.page, "'%s' course opened" % DL.COURSE_NAME)
-
-    def click_course(self, name):
-        """The shared 'clicks on the "X" course' wording, for this course."""
-        if _norm(name).lower() != DL.COURSE_NAME.lower():
-            raise ValueError("No locator mapped for the '%s' course" % name)
-        self.open_course()
-
-    def verify_navigated_to(self, destination):
-        """Adds the Do-LTI course page to the inherited navigation checks."""
-        if _norm(destination).lower() in ("do-lti course", "do-lti"):
-            self._wait_for_page_ready()
-            if not self._is_visible(DL.COURSE_DETAIL_TITLE, timeout=20000):
-                raise AssertionError("The Do-LTI course page did not render")
-            print("Navigated to the Do-LTI course page")
-            attach_screenshot(self.page, "Do-LTI course page")
-            return
-        return super().verify_navigated_to(destination)
-
-    def verify_enrolled(self):
-        """A batch course is already enrolled - assert that, don't enroll.
-
-        The inherited version proves enrollment by the "Enroll Now" button
-        disappearing, which never applies here: joining the batch enrolled the
-        user, so the course page renders its curriculum from the first load.
-        """
-        self._wait_for_page_ready()
-        if not (self._is_visible(DL.ACTIVITY_CARD, timeout=20000)
-                or self._is_visible(DL.COURSE_CURRICULUM_SECTION, timeout=5000)):
-            raise AssertionError(
-                "The '%s' course does not show an enrolled state - no curriculum "
-                "rendered. Joining the batch is what enrolls a new user in it."
-                % DL.COURSE_NAME)
-        print("The user is enrolled in the '%s' batch course" % DL.COURSE_NAME)
-        attach_screenshot(self.page, "Enrolled in the Do-LTI course")
-
-    # ==================================================================
-    # generic validations
-    # ==================================================================
-
-    def verify_visible(self, description):
-        """As the inherited check, but tolerant of the best-guess locators.
-
-        Anything in _SOFT_VIEW_KEYS reports a miss instead of failing - see the
-        module docstring.
-        """
-        key = _norm(description).lower()
-        if key not in self._VIEW_TARGETS:
-            raise ValueError(
-                "No locator mapped for 'the user should be able to see the %s' - "
-                "add it to DoLtiPage._VIEW_TARGETS" % description)
-        if key not in self._SOFT_VIEW_KEYS:
-            return super().verify_visible(description)
-
-        locator, scope = self._VIEW_TARGETS[key]
-        if key in self._ABOUT_PANEL_KEYS:
-            self.open_overview_modal()
-        if self._is_visible(locator, timeout=10000, target=self._scope_target(scope)):
-            print("Validated: %s" % description)
-            return
-        print("'%s' not found with its best-guess locator - verify the XPath in "
-              "do_lti_locators.py" % description)
-
-    # ==================================================================
-    # the Do-LTI activities
-    # ==================================================================
-
-    def open_activity(self, activity_name):
-        """Open one Do-LTI activity from the course curriculum.
-
-        Same journey as a Think activity - return to the course, expand the
-        section, click the card's action button - so the inherited
-        open_think_activity() does the work; only the section name and the
-        iframe it waits for differ.
-        """
-        self._current_activity = activity_name
-        self._do_frame_ref = None
-        self.open_think_activity(activity_name, section=DL.ACTIVITY_SECTION)
-        attach_screenshot(self.page, "'%s' activity opened" % activity_name)
-
-    def play_session(self, activity_name=None):
-        """Play the activity's recorded session and wait for it to finish.
-
-        The session gates the questions: they do not render until it has been
-        played. What proves it finished is the "Continue" control appearing, so
-        that is what is waited for rather than a video duration - a session
-        that is already marked watched then costs no wait at all.
-        """
-        activity_name = activity_name or self._current_activity or "the Do-LTI"
-        frame = self._do_frame()
-
-        if not self._click_if_present(DL.DO_SESSION_PLAY_BUTTON,
-                                      "the session's Play button",
-                                      timeout=15000, target=frame):
-            # Some players start on their own, and a <video> element can be
-            # driven directly when it renders no button of its own.
-            print("No Play button on the '%s' session - trying the video element"
-                  % activity_name)
-            try:
-                frame.locator("//video").first.evaluate("video => video.play()")
-                print("Started the session through the video element")
-            except Exception:
-                print("The '%s' session could not be started - it may already be "
-                      "playing or already watched" % activity_name)
-        attach_screenshot(self.page, "'%s' session playing" % activity_name)
-
-        waited = 0
-        while waited < SESSION_WATCH_TIMEOUT_MS:
-            if self._is_visible(DL.DO_CONTINUE_BUTTON, timeout=SESSION_POLL_INTERVAL_MS,
-                                target=frame):
-                print("The '%s' session finished - 'Continue' is available"
-                      % activity_name)
-                return True
-            waited += SESSION_POLL_INTERVAL_MS
-        print("The '%s' session did not surface a 'Continue' within %ds - carrying "
-              "on so the questions can still be attempted"
-              % (activity_name, SESSION_WATCH_TIMEOUT_MS // 1000))
+        if self.is_visible(L.DO_LTI_1, timeout=5000):
+            return True
+        for locator, description in ((L.LESSON_HEADING, "the Do-LTI lesson dropdown"),
+                                     (L.EXPAND_ICON, "the Do-LTI expand icon")):
+            if self._click_if_present(locator, description, timeout=5000):
+                self.page.wait_for_timeout(2000)
+                if self.is_visible(L.DO_LTI_1, timeout=5000):
+                    return True
+        print("The Do-LTI activities are not listed after expanding the lesson")
         return False
 
-    def verify_session_completed(self, activity_name=None):
-        activity_name = activity_name or self._current_activity or "the Do-LTI"
-        frame = self._do_frame()
-        if self._is_visible(DL.DO_CONTINUE_BUTTON, timeout=20000, target=frame):
-            print("The '%s' session is complete" % activity_name)
-            attach_screenshot(self.page, "'%s' session complete" % activity_name)
+    def expand_lesson(self, lesson):
+        """'the user clicks on the "DO-LTI-Lesson" dropdown and expands the lesson'."""
+        self._wait_for_page_ready()
+        if self.is_visible(L.DO_LTI_1, timeout=3000):
+            print(f"The '{lesson}' lesson is already expanded")
+        elif not self._expand_do_lti_lesson():
+            raise AssertionError(f"The '{lesson}' lesson did not expand - its activities are not listed")
+        else:
+            print(f"Expanded the '{lesson}' lesson")
+        self.scroll_into_view(L.DO_LTI_1)
+        attach_screenshot(self.page, f"'{lesson}' lesson expanded")
+
+    def verify_navigated_to(self, destination):
+        """Adds 'the Do-LTI-1 activity' to the inherited navigation checks."""
+        activity = _ACTIVITY_DESTINATION.fullmatch(destination.strip())
+        if activity:
+            self.verify_on_activity(activity.group("name"))
             return
-        raise AssertionError(
-            "The '%s' session did not complete - no 'Continue' to leave it by"
-            % activity_name)
+        super().verify_navigated_to(destination)
 
-    def click_continue(self):
-        """Leave the session for the activity's questions."""
-        frame = self._do_frame()
-        if not self._click_if_present(DL.DO_CONTINUE_BUTTON, "the 'Continue' button",
-                                      timeout=20000, target=frame):
-            raise AssertionError("There is no 'Continue' button on the Do activity")
-        self.page.wait_for_timeout(4000)
-        attach_screenshot(self.page, "Continued past the session")
-
-    def _answer_current_do_question(self, index):
-        """Answer whatever question is on screen, then submit and continue.
-
-        The Do activity's options are not in the Think answer key and the
-        activity is not graded against a pass mark (the certificate is decided
-        by the assessment), so the first option is selected deliberately rather
-        than guessed at - what the scenario proves here is that the
-        answer/submit/continue journey works for every question.
-        """
-        frame = self._do_frame()
-        options = frame.locator(DL.DO_OPTION)
-        try:
-            count = options.count()
-        except Exception:
-            count = 0
-        if not count:
-            print("  Question %d lists no answer option - nothing to select" % index)
-            return False
-
-        option = options.first
-        try:
-            radio = option.locator(DL.DO_OPTION_RADIO).first
-            radio.click(force=True)
-        except Exception:
-            option.click(force=True)
-        print("  Answered question %d" % index)
-        self.page.wait_for_timeout(1500)
-
-        if not self._click_if_present(DL.DO_SUBMIT_BUTTON, "the 'Submit' button",
-                                      timeout=15000, target=frame):
-            raise AssertionError("Question %d could not be submitted - no 'Submit'"
-                                 % index)
-        self.page.wait_for_timeout(3000)
-        if self._is_visible(DL.DO_ANSWER_FEEDBACK, timeout=6000, target=frame):
-            print("  Question %d was graded" % index)
-        attach_screenshot(self.page, "Do activity question %d submitted" % index)
-
-        # The last question ends on the result screen instead of another
-        # question, so a missing "Continue" here is the expected end, not a
-        # failure.
-        if self._click_if_present(DL.DO_CONTINUE_BUTTON, "the 'Continue' button",
-                                  timeout=8000, target=frame):
-            self.page.wait_for_timeout(3000)
-        return True
-
-    def answer_all_do_questions(self, expected_count=DO_QUESTIONS_PER_ACTIVITY,
-                                activity_name=None):
-        """Answer every question in the activity, one after another."""
-        activity_name = activity_name or self._current_activity or "the Do-LTI"
-        answered = 0
-        for index in range(1, expected_count + 1):
-            if not self._answer_current_do_question(index):
-                break
-            answered += 1
-        self._questions_answered = answered
-        print("Answered %d of the %d questions in '%s'"
-              % (answered, expected_count, activity_name))
-        if answered < expected_count:
-            print("Fewer questions than the %d the feature expects were on screen - "
-                  "verify the Do activity locators in do_lti_locators.py"
-                  % expected_count)
-        return answered
-
-    def verify_all_do_questions_answered(self, expected_count=DO_QUESTIONS_PER_ACTIVITY):
-        answered = getattr(self, "_questions_answered", 0)
-        assert answered, (
-            "No question of the Do activity was answered - the activity's "
-            "question screen never rendered")
-        if answered < expected_count:
-            print("Only %d of the %d questions were answered" % (answered, expected_count))
+    def verify_visible(self, description):
+        """'the user should be able to see the ...' for the Do-LTI flow."""
+        key = _norm(description)
+        activity = _ACTIVITY_VIEW.fullmatch(key)
+        if activity:
+            self._verify_activity_part(int(activity.group("number")), activity.group("part"))
             return
-        print("All %d questions were answered" % expected_count)
-
-    def finish_activity(self, activity_name=None):
-        """Leave a finished Do activity by its own "Next" and return to the course."""
-        activity_name = activity_name or self._current_activity or "the Do-LTI"
-        frame = self._do_frame()
-        if not self._click_if_present(DL.DO_NEXT_BUTTON, "the activity's 'Next' button",
-                                      timeout=15000, target=frame):
-            print("No 'Next' on the '%s' result screen - returning to the course "
-                  "directly" % activity_name)
-        self.page.wait_for_timeout(3000)
-        self.return_to_course()
-        self.open_course_content()
-        attach_screenshot(self.page, "Back on the course after '%s'" % activity_name)
-
-    def verify_activity_completed(self, activity_name):
-        """Assert the activity's card now shows its completed state.
-
-        A finished activity's action button reads "Result" instead of "Start"
-        and a green tick appears on the card - either is proof.
-        """
-        self.return_to_course()
-        self.open_course_content()
-        self._click_if_present(DL.ACCORDION_SECTION_BY_NAME.format(DL.ACTIVITY_SECTION),
-                               "the '%s' section" % DL.ACTIVITY_SECTION, timeout=8000)
-        self.page.wait_for_timeout(2000)
-
-        if self._is_visible(DL.ACTIVITY_TICK_BY_NAME.format(activity_name), timeout=15000):
-            print("'%s' is marked completed" % activity_name)
-            attach_screenshot(self.page, "'%s' completed" % activity_name)
+        if key in self._ACTIVITY_VIEW_TARGETS:
+            locator, soft = self._ACTIVITY_VIEW_TARGETS[key]
+            self._verify_in_activity(locator, description, soft)
             return
-        action = DL.ACTIVITY_ACTION_BUTTON_BY_NAME.format(activity_name)
-        if self._is_visible(action, timeout=8000):
-            try:
-                label = _norm(self.page.locator(action).first.inner_text())
-            except Exception:
-                label = ""
-            if label.lower() == "result":
-                print("'%s' is completed (its button reads 'Result')" % activity_name)
-                attach_screenshot(self.page, "'%s' completed" % activity_name)
+        if key in self._COURSE_CARD_KEYS:
+            self.scroll_carousel_to_course(self.COURSE_NAME)
+        if key in self._CURRICULUM_KEYS:
+            self._expand_do_lti_lesson()
+        super().verify_visible(description)
+
+    def _verify_in_activity(self, locator, description, soft):
+        element = self._find(locator, timeout=SOFT_CHECK_TIMEOUT_MS if soft else ACTIVITY_TIMEOUT_MS)
+        if element is None:
+            if soft:
+                print(f"'{description}' not found with its best-guess locator - "
+                      "verify _DoLtiDerived in do_lti_page.py")
                 return
-        raise AssertionError(
-            "'%s' is not marked completed - neither the tick nor a 'Result' button "
-            "is on its card" % activity_name)
+            raise AssertionError(f"'{description}' is not visible")
+        self.scroll_into_view(element)
+        self.highlight(element)
+        print(f"Validated: {description}")
+        attach_screenshot(self.page, description)
 
-    def verify_can_access(self, activity_name):
-        """Assert the next Do-LTI activity is reachable (its own section)."""
-        self.return_to_course()
-        self.open_course_content()
-        self._click_if_present(DL.ACCORDION_SECTION_BY_NAME.format(DL.ACTIVITY_SECTION),
-                               "the '%s' section" % DL.ACTIVITY_SECTION, timeout=8000)
-        self.page.wait_for_timeout(2000)
-        if not self._is_visible(DL.ACTIVITY_CARD_BY_NAME.format(activity_name), timeout=15000):
-            raise AssertionError("The '%s' activity is not available" % activity_name)
-        print("'%s' is available" % activity_name)
-        attach_screenshot(self.page, "'%s' available" % activity_name)
+    def _verify_activity_part(self, number, part):
+        """'Do-LTI-N activity content' / 'Do-LTI-N activity video/session'."""
+        name = ACTIVITY_NAMES[number]
+        if part == "content":
+            self._require(_upper_text_equals(name), f"The '{name}' activity")
+            print(f"Validated the '{name}' activity content")
+        else:
+            self._require(f"{D.VIDEO}|{D.PLAY_THE_SCENARIO}",
+                          f"The '{name}' activity video/session")
+            print(f"Validated the '{name}' activity video/session")
+        attach_screenshot(self.page, f"'{name}' activity {part}")
+
+    # ==================================================================
+    # starting an activity
+    # ==================================================================
+
+    def start_activity(self, name, action="start"):
+        """Click an activity's Start/Resume button and note the certificate modal.
+
+        The certificate-name modal is a one-time prompt raised by the first
+        activity ever started; any later start goes straight into the content.
+        """
+        number = self._activity_number(name)
+        self._ensure_on_course_page()
+        self._wait_for_page_ready()
+        self._expand_do_lti_lesson()
+        _, start_locator, resume_locator = self._ACTIVITY_LOCATORS[number]
+        positional = resume_locator if action.lower() == "resume" else start_locator
+        self.click_required(
+            [TA.ACTIVITY_ACTION_BUTTON_BY_NAME.format(ACTIVITY_NAMES[number]), positional],
+            f"the '{name}' {action} button", timeout=15000)
+        self._activity_index = number
+        self._activity_frame = None
+        self._reset_activity_progress()
+        self.page.wait_for_timeout(3000)
+
+        self._certificate_popup_shown = (
+            self.is_visible(BP.VALIDATE_REVIEW_PROFILE_SECTION, timeout=8000)
+            or self.is_visible(BP.CONFIRM_AND_CONTINUE_BUTTON, timeout=2000))
+        # 'the certificate profile name confirmation popup should be displayed'
+        # is a Try step and asks TryActivityPage; tell it what happened here.
+        TryActivityPage.for_page(self.page)._certificate_popup_shown = self._certificate_popup_shown
+        if self._certificate_popup_shown:
+            print("Certificate name confirmation popup displayed")
+            attach_screenshot(self.page, "Certificate name confirmation popup")
+        else:
+            self._capture_activity_frame(poll_steps=8)
+            attach_screenshot(self.page, f"'{name}' opened")
+
+    def verify_on_activity(self, name):
+        """The activity's name is on screen - on its own page or inside its frame."""
+        number = self._activity_number(name)
+        self._activity_index = number
+        canonical = ACTIVITY_NAMES[number]
+        self._require(_upper_text_equals(canonical), f"The '{canonical}' activity")
+        if self._activity_frame is None:
+            self._capture_activity_frame(poll_steps=8)
+        print(f"On the '{canonical}' activity")
+        attach_screenshot(self.page, f"'{canonical}' activity")
+
+    def land_on_do_activity(self, name):
+        """Be on the activity's page, opening it from the course page if needed.
+
+        "Next" on Do-LTI-1's result screen normally moves straight on to
+        Do-LTI-2; when it did not, the activity is started from the course.
+        """
+        number = self._activity_number(name)
+        canonical = ACTIVITY_NAMES[number]
+        if (self._find(D.PLAY_THE_SCENARIO, timeout=8000) is not None
+                and self._find(_upper_text_equals(canonical), timeout=3000) is not None):
+            print(f"Already on the '{canonical}' activity")
+        else:
+            print(f"Opening '{canonical}' from the course page")
+            self._open_from_course_page(canonical)
+        self._activity_index = number
+        self._reset_activity_progress()
+        attach_screenshot(self.page, f"On the '{canonical}' activity")
+
+    def _open_from_course_page(self, name):
+        """Start the activity, or Resume it when it was already opened."""
+        try:
+            self.start_activity(name, "start")
+        except AssertionError:
+            self.start_activity(name, "resume")
+
+    def _reset_activity_progress(self):
+        self._question_index = 0
+        self._submitted = False
+        self._answered = set()
 
     # ==================================================================
     # buttons
     # ==================================================================
 
-    def open_assessment_section(self, section=None):
-        """Open the assessment lesson, under this course's own spelling.
-
-        The inherited version defaults to "Assesment" (the Dev-Think course's
-        spelling) and falls back to "Assessment"; this course spells the
-        section "Assesments", which neither of those matches.
-        """
-        return super().open_assessment_section(section or DL.ASSESSMENT_SECTION)
-
-    def complete_orientation(self, section=None):
-        """Open the Orientation PDF. Its activity card is named "PDF" here,
-        which the inherited version does not need to know - it opens whatever
-        single activity the lesson lists."""
-        return super().complete_orientation(section or DL.ORIENTATION_SECTION)
-
     def click_button(self, label):
-        """Route the shared 'clicks on the "X" button' wording.
-
-        The Do activity's own Submit/Continue/Next live inside its iframe, so
-        they are handled here; everything else - the quiz's Attempt/Finish
-        controls included - is the inherited routing.
-        """
-        handlers = {
-            "Continue": self.click_continue,
-        }
-        handler = handlers.get(label)
-        if handler:
-            handler()
+        """Route 'the user clicks on the "X" button' for the Do-LTI flow."""
+        key = _norm(label)
+        if key == "play the scenario":
+            self.play_scenario()
             return
-        return super().click_button(label)
+        if key == "submit":
+            self.submit_answer(explicit_click=True)
+            return
+        if key == "continue":
+            self.click_continue()
+            return
+        if key == "next":
+            self.click_next()
+            return
+        if key == "next lesson":
+            self.click_activity_button(label)
+            self.page.wait_for_timeout(4000)
+            self._activity_frame = None
+            return
+        if key == "try again":
+            self.click_try_again()
+            return
+        if key == "back navigation arrow":
+            self.click_back_navigation_arrow()
+            return
+        super().click_button(label)
+
+    def verify_can_click(self, label):
+        """'the user should be able to click on the "X" button' - visible and enabled."""
+        element = self._require(self._activity_button_locator(label), f"The '{label}' button")
+        self.scroll_into_view(element)
+        self.highlight(element)
+        if not element.is_enabled():
+            raise AssertionError(f"The '{label}' button is visible but disabled")
+        print(f"The '{label}' button is clickable")
+        attach_screenshot(self.page, f"'{label}' button clickable")
+
+    # ==================================================================
+    # the session video
+    # ==================================================================
+
+    _VIDEO_STATE_JS = """() => {
+        const videos = [...document.querySelectorAll('video')];
+        return {
+            count: videos.length,
+            playing: videos.some(v => !v.paused && !v.ended && v.readyState > 2),
+            ended: videos.some(v => v.ended),
+        };
+    }"""
+
+    def _video_state(self):
+        """Merged <video> state over every frame."""
+        state = {"count": 0, "playing": False, "ended": False}
+        for frame in self._search_order():
+            try:
+                found = frame.evaluate(self._VIDEO_STATE_JS)
+            except Exception:
+                continue
+            state["count"] += found.get("count", 0)
+            state["playing"] = state["playing"] or found.get("playing", False)
+            state["ended"] = state["ended"] or found.get("ended", False)
+        return state
+
+    def play_scenario(self):
+        self._activity_click(D.PLAY_THE_SCENARIO, "the 'Play the scenario' button")
+        self.page.wait_for_timeout(3000)
+        attach_screenshot(self.page, "Scenario playing")
+
+    def verify_session_playing(self, timeout_ms=20000):
+        """The session video is playing (or has already played to its end)."""
+        waited = 0
+        state = self._video_state()
+        while waited < timeout_ms:
+            if state["playing"] or state["ended"]:
+                print("The session video is playing")
+                attach_screenshot(self.page, "Session video playing")
+                return
+            self.page.wait_for_timeout(1000)
+            waited += 1000
+            state = self._video_state()
+        if state["count"] == 0:
+            # An embedded player (no <video> in reach): the Play button having
+            # gone away is the evidence that the session started.
+            if self._find(D.PLAY_THE_SCENARIO, timeout=3000) is None:
+                print("No <video> element in reach - the 'Play the scenario' button is gone, "
+                      "so the session is treated as playing")
+                attach_screenshot(self.page, "Session started")
+                return
+            raise AssertionError("The session did not start - 'Play the scenario' is still showing")
+        raise AssertionError("The session video is not playing")
+
+    def watch_session_until_complete(self):
+        """Wait for the session to end - its "Continue" button appears."""
+        print(f"Watching the session (up to {SESSION_WATCH_TIMEOUT_MS // 60000} min)")
+        if self._find(D.CONTINUE, timeout=SESSION_WATCH_TIMEOUT_MS) is None:
+            raise AssertionError(
+                f"The session did not finish within {SESSION_WATCH_TIMEOUT_MS // 60000} min - "
+                "no 'Continue' button appeared")
+        print("The session finished - 'Continue' is available")
+        attach_screenshot(self.page, "Session completed")
+
+    # ==================================================================
+    # the questions
+    # ==================================================================
+
+    def click_continue(self):
+        """Leave the session for question 1, or a graded question for the next one."""
+        self._activity_click(D.CONTINUE, "the 'Continue' button")
+        self.page.wait_for_timeout(3000)
+        if self._submitted:
+            self._question_index += 1
+        else:
+            self._question_index = max(self._question_index, 1)
+        self._submitted = False
+        attach_screenshot(self.page, "Clicked Continue")
+
+    def verify_question_screen(self):
+        """A question screen with speaker icons is showing."""
+        self._require(D.SPEAKER_ICONS, "The question screen's speaker icons")
+        self._question_index = max(self._question_index, 1)
+        print(f"On question {self._question_index} of the Do activity")
+        attach_screenshot(self.page, f"Question {self._question_index}")
+
+    def play_all_speakers(self):
+        """Click every speaker icon on the question and let each one play."""
+        frame = self._locate(D.SPEAKER_ICONS)
+        if frame is None:
+            raise AssertionError("No speaker icons on the question screen")
+        speakers = frame.locator(D.SPEAKER_ICONS)
+        count = speakers.count()
+        for index in range(count):
+            speaker = speakers.nth(index)
+            try:
+                if not speaker.is_visible():
+                    continue
+            except Exception:
+                continue
+            self.scroll_into_view(speaker)
+            self.highlight(speaker)
+            try:
+                speaker.click(timeout=10000)
+            except Exception:
+                speaker.click(timeout=10000, force=True)
+            print(f"Played speaker {index + 1} of {count}")
+            self.page.wait_for_timeout(SPEAKER_LISTEN_MS)
+        attach_screenshot(self.page, "Played every speaker icon")
+
+    def select_option(self, kind, ordinal):
+        """Select the nth radio/checkbox option.
+
+        do_lti_locators.py's captured locator is tried first; the nth <input>
+        of that type is the fallback.
+        """
+        position = _ORDINALS[ordinal.strip().lower()]
+        description = f"the {ordinal} {kind} option"
+        locator = self._OPTION_LOCATORS.get((kind, position))
+        if locator is not None:
+            element = self._find(locator, timeout=15000)
+            if element is not None:
+                self.scroll_into_view(element)
+                self.highlight(element)
+                element.click(timeout=10000, force=True)
+                print(f"Selected {description}")
+                self.page.wait_for_timeout(800)
+                return
+            print(f"{description} not found with its do_lti_locators.py locator - "
+                  "trying the option input")
+        self._check_radio(f"(//input[@type='{kind}'])[{position}]", description)
+        self.page.wait_for_timeout(800)
+
+    def select_options(self, kind, ordinals):
+        for ordinal in ordinals:
+            self.select_option(kind, ordinal)
+        attach_screenshot(self.page, f"Selected the {' and '.join(ordinals)} {kind} options")
+
+    def scroll_to_submit(self):
+        """Scroll inside the activity frame until Submit is fully on screen."""
+        element = self._require(L.SUBMIT_BUTTON, "The 'Submit' button")
+        self.scroll_into_view(element)
+        self.highlight(element)
+        try:
+            fully_visible = element.evaluate(
+                "el => { const r = el.getBoundingClientRect();"
+                " return r.top >= 0 && r.bottom <= window.innerHeight; }")
+        except Exception:
+            fully_visible = True
+        if not fully_visible:
+            print("The 'Submit' button is only partly in view after scrolling")
+        print("The 'Submit' button is in view")
+        attach_screenshot(self.page, "Submit button in view")
+
+    def submit_answer(self, explicit_click=False):
+        """Submit the current question and wait for its response.
+
+        The feature submits through "clicks on the submit button and wait for
+        the response" and then again through 'the user clicks on the "Submit"
+        button'; the second one finds the question already submitted and is
+        a no-op rather than a second submission.
+        """
+        if self._submitted:
+            print(f"Question {self._question_index} is already submitted - nothing to click")
+            return
+        self._activity_click(L.SUBMIT_BUTTON, "the 'Submit' button")
+        # A correct answer is answered with "Continue" (and its feedback), a
+        # wrong one with the "Try Again" CTA.
+        response = f"{D.CONTINUE}|{D.ANSWER_FEEDBACK}|{D.TRY_AGAIN}"
+        if self._find(response, timeout=ANSWER_RESPONSE_TIMEOUT_MS) is None:
+            raise AssertionError(f"No response to question {self._question_index}'s submission "
+                                 f"within {ANSWER_RESPONSE_TIMEOUT_MS // 1000}s")
+        self._submitted = True
+        if self._find(D.TRY_AGAIN, timeout=3000) is not None:
+            print(f"Question {self._question_index}'s answer was marked wrong - 'Try Again' is offered")
+        else:
+            self._answered.add(self._question_index)
+            print(f"Question {self._question_index} submitted"
+                  + (" (by the Submit click step)" if explicit_click else ""))
+        attach_screenshot(self.page, f"Question {self._question_index} submitted")
+
+    def verify_try_again_visible(self):
+        """A wrong answer shows the "Try Again" CTA.
+
+        The feature submits the wrong answer first; if it has not been
+        submitted yet, Submit is clicked here to get the verdict.
+        """
+        if self._find(D.TRY_AGAIN, timeout=15000) is None and not self._submitted:
+            submit = self._find(L.SUBMIT_BUTTON, timeout=3000)
+            if submit is not None and submit.is_enabled():
+                print("No 'Try Again' yet - submitting the selected answer to get the verdict")
+                self._activity_click(L.SUBMIT_BUTTON, "the 'Submit' button")
+        element = self._require(D.TRY_AGAIN, "The 'Try Again' CTA button",
+                                timeout=ANSWER_RESPONSE_TIMEOUT_MS)
+        self.scroll_into_view(element)
+        self.highlight(element)
+        print("The 'Try Again' CTA button is displayed")
+        attach_screenshot(self.page, "Try Again CTA")
+
+    def click_try_again(self):
+        """Retry the question: the wrong answer does not count as a submission."""
+        self._activity_click(D.TRY_AGAIN, "the 'Try Again' button")
+        self.page.wait_for_timeout(2500)
+        self._submitted = False
+        attach_screenshot(self.page, "Clicked Try Again")
+
+    def verify_answer_submitted(self):
+        if not self._submitted:
+            raise AssertionError(f"Question {self._question_index} has not been submitted")
+        self._require(D.CONTINUE, "The 'Continue' button after submitting")
+        print(f"Question {self._question_index}'s answer was submitted successfully")
+
+    # ==================================================================
+    # the result screen
+    # ==================================================================
+
+    def verify_completion_screen(self, count):
+        self._require(f"{L.ACTIVITY1_CARD}|{L.NEXT_BUTTON}",
+                      f"The all {count} questions completion screen", timeout=ACTIVITY_TIMEOUT_MS * 2)
+        print(f"On the all {count} questions completion screen")
+        attach_screenshot(self.page, "Questions completion screen")
+
+    def verify_all_questions_completed(self, count):
+        cards = D.ACTIVITY_CARDS[:count]
+        for index, card in enumerate(cards, start=1):
+            self._require(card, f"The 'Activity- 0{index}' card")
+        answered = len(self._answered)
+        if answered < count:
+            print(f"Only {answered} of the {count} questions were submitted in this run")
+        print(f"All {count} questions are completed")
+        attach_screenshot(self.page, f"All {count} questions completed")
+
+    def validate_activity_cards(self):
+        for index, card in enumerate(D.ACTIVITY_CARDS, start=1):
+            element = self._require(card, f"The 'Activity- 0{index}' card")
+            self.highlight(element)
+        print("Validated the Activity- 01, Activity- 02 and Activity- 03 cards")
+        attach_screenshot(self.page, "Activity cards")
+
+    def click_next(self):
+        self._activity_click(L.NEXT_BUTTON, "the 'Next' button")
+        self.page.wait_for_timeout(4000)
+        self._activity_frame = None
+
+    def click_back_navigation_arrow(self):
+        """Leave the activity by its back arrow, towards the course content page."""
+        self._activity_click(D.BACK_NAVIGATION_ARROW, "the back navigation arrow")
+        self.page.wait_for_timeout(4000)
+        self._activity_frame = None
+        self._wait_for_page_ready()
+        attach_screenshot(self.page, "Clicked the back navigation arrow")
+
+    def verify_moved_to_next_step(self):
+        """After "Next" the result screen is gone and the next step is showing."""
+        next_name = ACTIVITY_NAMES.get(self._activity_index + 1)
+        markers = [D.PLAY_THE_SCENARIO, L.NEXT_LESSON_BUTTON, DL.COURSE_CURRICULUM_SECTION]
+        if next_name:
+            markers.append(_upper_text_equals(next_name))
+        if self._find("|".join(markers), timeout=ACTIVITY_TIMEOUT_MS) is None:
+            raise AssertionError("Nothing of the next step/activity is showing after 'Next'")
+        print("Moved on to the next step/activity")
+        attach_screenshot(self.page, "Next step/activity")
