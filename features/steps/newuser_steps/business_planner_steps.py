@@ -62,6 +62,16 @@ def _flow_page(context):
     if TryActivityPage.owns(context):
         context.try_activity_page = TryActivityPage.for_page(context.page)
         return context.try_activity_page
+    # The Collaborate scenarios are selected by their @Collaborate_Lti tag too.
+    from pages.Newuser.collaborate_lti_page import CollaborateLtiPage
+    if CollaborateLtiPage.owns(context):
+        context.collaborate_lti_page = CollaborateLtiPage.for_page(context.page)
+        return context.collaborate_lti_page
+    # The BusinessPlanner scenarios start by registering, not with the Given
+    # that used to activate their flow, so they are selected by their
+    # @Business_planner tag as well.
+    if BusinessPlannerPage.owns(context):
+        return _page(context)
     # student_HPS.feature reuses the same "the user clicks on the ... tab"
     # wording, so its page object is routed to here by feature file name.
     feature_file = os.path.basename(getattr(getattr(context, "feature", None), "filename", "") or "")

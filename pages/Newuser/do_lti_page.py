@@ -102,8 +102,8 @@ class _DoLtiDerived:
     "best guess" were not captured from the live course: they are only used
     by soft checks, which print a note instead of failing.
     """
-    # DL.DEV_TRY_ACTIVITY_HEADING holds the "Do- LTI_ QA" card title.
-    COURSE_CARD = (DL.DEV_TRY_ACTIVITY_HEADING
+    # DL.DEV_DO_ACTIVITY_HEADING holds the "Do- LTI_ QA" card title.
+    COURSE_CARD = (DL.DEV_DO_ACTIVITY_HEADING
                    + "/ancestor::div[contains(@class,'learning-item-card')][1]")
     COURSE_CARD_IMAGE = COURSE_CARD + "//img"
     COURSE_CARD_DURATION = COURSE_CARD + "//p[contains(@class,'meta-text')]"
@@ -211,8 +211,8 @@ class DoLtiPage(TryActivityPage):
     # ---------- "the user clicks on the ..." targets ----------
 
     _COURSE_LOCATORS = {
-        "Do- LTI_ QA": DL.DEV_TRY_ACTIVITY_HEADING,
-        "Do-LTI_QA": DL.DEV_TRY_ACTIVITY_HEADING,
+        "Do- LTI_ QA": DL.DEV_DO_ACTIVITY_HEADING,
+        "Do-LTI_QA": DL.DEV_DO_ACTIVITY_HEADING,
     }
 
     # Course-page activity title, positional Start and Resume (the fallbacks
@@ -259,7 +259,7 @@ class DoLtiPage(TryActivityPage):
         # Courses listing
         '"courses offered by wadhwani foundation" section': (
             DL.COURSES_OFFERED_BY_WADHWANI_FOUNDATION_HEADING, "page", False),
-        '"do- lti_ qa" course': (DL.DEV_TRY_ACTIVITY_HEADING, "page", False),
+        '"do- lti_ qa" course': (DL.DEV_DO_ACTIVITY_HEADING, "page", False),
         'do- lti_ qa course image': (
             [D.COURSE_CARD_IMAGE, DL.COURSE_OVERVIEW_IMAGE_SECTION], "page", True),
         'do- lti_ qa course duration': (
@@ -310,7 +310,7 @@ class DoLtiPage(TryActivityPage):
     # "the user should be navigated to the <destination> page".
     _NAVIGATION_CHECKS = dict(TryActivityPage._NAVIGATION_CHECKS)
     _NAVIGATION_CHECKS.update({
-        "courses": [DL.COURSES_OFFERED_BY_WADHWANI_FOUNDATION_HEADING, DL.DEV_TRY_ACTIVITY_HEADING],
+        "courses": [DL.COURSES_OFFERED_BY_WADHWANI_FOUNDATION_HEADING, DL.DEV_DO_ACTIVITY_HEADING],
         "do- lti_ qa course": [
             D.COURSE_TITLE_HEADING, DL.COURSE_OVERVIEW_INFO_TRIGGER, DL.ENROLL_NOW_BUTTON_ON_COURSE],
         "course overview": [DL.COURSE_CURRICULUM_SECTION, L.MODULE_HEADING, DL.COURSE_CONTENT_HEADING],

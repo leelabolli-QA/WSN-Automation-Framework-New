@@ -12,7 +12,7 @@ class DoLtiLocators:
         "[normalize-space()='Programs & Courses']"
     )
     CAROUSEL_RIGHT_ARROW_BUTTON = "//button[@class='react-multiple-carousel__arrow react-multiple-carousel__arrow--right ']"
-    DEV_TRY_ACTIVITY_HEADING = "//h4[text()='Do- LTI_ QA']"
+    DEV_DO_ACTIVITY_HEADING = "//h4[text()='Do- LTI_ QA']"
     COURSE_OVERVIEW_INFO_TRIGGER = "//button[@data-testid='course-details.header.overview-trigger']"
     COURSE_OVERVIEW_MODAL = "//div[contains(@class,'course-details-header__overview-modal')]"
     COURSE_OVERVIEW_MODAL_CLOSE = (

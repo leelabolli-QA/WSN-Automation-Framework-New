@@ -602,7 +602,129 @@ Scenario: Do-LTI-2 Activity consumption and validation of activity content, vide
 
 ############################### Collaborate LTI course scenarios #####################################
 
+@Collaborate_Lti
+ Scenario: Create a new student account
+    Given the user opens the WSN application
+    When the user clicks on "Continue with Email"
+    And the user enters a valid email address manually
+    And the user enters the OTP manually
+    And the user completes the registration form
+    And the user clicks on "Submit"
+    Then the user should be registered successfully
+    And the user should reach the application
 
+@Collaborate_Lti
+Scenario: Enroll with collaborate-lti batch key and validate home screen feature cards
+    Given user on Home page
+    When the user clicks on the accounts icon and then navigates to the "Join a batch" section 
+    And then enter this batch key "TEST-26012-71F1" in input field and clicks on Enroll button 
+    And then refresh the screen 
+    Then user will lands on the home screen
+    And the user scroll down the screen and user should be able to see the "Explore things to do" section
+    And the user should be able to see the "Programs & Courses" option
+    And the user should be able to see the "My Career Advisor" option
+    And the user should be able to see the "Personal Pitch Trainer" option
+    And the user should be able to see the "Interview Coach" option
+    And the user should be able to see the "Forums" option
+    
+
+@Collaborate_Lti
+Scenario: User opens the Dev "Collaborate with Assessments" course from programs & courses section
+        When the user clicks and lands on the "Programs & Courses" option
+        Then user go to "in progress" courses section and click on the ""Collaborate with Assessments" course card
+        Then the user should be navigated to the course content page
+
+@Collaborate_Lti
+Scenario: Vocational popup completion
+    When the user navigates to the course content page
+    Then user should be able to see the "vocational" popup
+    Then user be able to see the Trade/Vocational course dynamic dropdown with input field
+    Then user clicks on the vocational input field and enters the "computer" text and see the suggested list
+    Then user selects the first option from the suggested list
+    Then user clicks on the months dropdown and selects the first month from the list
+    Then user clicks on the year dropdown and selects the first year from the list
+
+@Collaborate_Lti
+Scenario: Collaborate course overview validations
+    When the user navigates to the course content page
+    Then user should be able to see "i" icon next to the course name and clicks on the "i" icon
+    Then user should be able to see the "overview" popup on clicking on "i" icon
+    And on "overview" popup , user should be able to see the course description , course image, course duration , course language, course lessons , course assessments and validate all of these
+    And then user clicks on the "overview" popup close icon
+    Then user should be able to see the "course overview" section and validates this section
+    Then user should be able to see the "collaborate" module with expand mode and validates it
+    And then user should be able to see the "collaborate" lesson and validates it
+    And then user user able to see the "collaborate" activity with start button
+    Then user clicks on the collaborate start button   
+
+@Collaborate_Lti
+Scenario: User validates the certificate name confirmation popup
+        When the user clicks on the "collaborate activity" start button
+        Then the certificate profile name confirmation popup should be displayed
+        And the user should be able to see the "check your name for your certificate" message
+        And the user should be able to see the certificate profile name
+        And the user should be able to see the "confirm and continue checkbox" button and clicks on the "confirm and continue checkbox" button
+        And the user should be able to see the "Confirm & Continue" button 
+        Then user lands on the course content screen and click on the collaborate start button again
+
+@Collaborate_Lti
+Scenario: User initiates the collaborate activity consumption
+
+       When the user click on the "collaborate activity" start button
+       Then user lands on the collaborate activity content screen with start button
+       Then user should be able collaborate activity start button and clicks on the collaborate second start button
+       Then user able to see the collaborate activities screen with Pair Activity card , Group Role Play card , Group Case Study cards and validates all of them
+       Then user clicks on the pair Activity card - view activity arrow and waits for the screen to load
+
+@Collaborate_Lti
+Scenario: Collaborate - Pair Activity validations
+      When the user lands on the pair Activity content section
+      Then user able to see the "Participants" sections and validates the section
+      Then user see the "Background information" section and validates the section
+      Then user see and clicks on the "Background Information" speaker icon and listens to the audio
+      Then user scrolldown the iframe screen and see the "Activity Instruction" section and validates the section
+      Then user see and clicks on the "Activity Instruction" speaker icon and lsistens to the audio
+      Then clicks on the "Reflect on the activity" card and wait for the response
+      Then user should be able to see the lesson-concepts chip card and user clicks on the third chip card
+      Then user will get the opened ended question with input field
+      Then user clicks on the input field and enter this "I used clarifying doubts when I asked questions to better understand instructions or clear up any confusion during the activity" and clicks on the submit button
+      Then wait for the response and see the score and feedback section
+      Then user clicks on the Collaborate Activities back arrow button 
+      Then user lands on the collaborate activities screen
+      Then user user clicks on the Group Role Play card - view activity arrow and wait for the screen to load
+
+@Collaborate_Lti
+Scenario: Collaborate - Group Role play card validations
+    When the user lands on the Group Role play content section
+    Then user able to see the "Participants" sections and validates the section
+    Then user see the "Background information" section and validates the section
+    Then user see and clicks on the "Background Information" speaker icon and listens to the audio
+    Then user scrolldown the iframe screen and see the "Activity Instruction" section and validates the section
+    Then user see and clicks on the "Activity Instruction" speaker icon and lsistens to the audio
+    Then clicks on the "Reflect on the activity" card and wait for the response
+    Then user should be able to see the role-play chip card and user clicks on the first chip card
+    Then user should get the concept chips and clicks on the first concept chip card
+    Then wait for the question load with input field
+    Then user clicks on the concept input field and enters this "During the activity, I applied this concept by staying fully focused on the other person and the conversation. I paid attention to what they were saying, responded thoughtfully, and made sure they felt heard and understood. This helped me understand their needs better, avoid misunderstandings, and build trust. As a result, the conversation was smoother and we reached a clear outcome together." and clicks on the submit button
+    Then wait for the response and see the score and feedback section
+    Then user clicks on the Collaborate Activities back arrow button 
+    Then user lands on the collaborate activities screen
+    Then user user clicks on the Group Case Study card - view activity arrow and wait for the screen to load
+
+@Collaborate_Lti
+Scenario: Collaborate Group case study card validations
+    When the user lands on the Group Case Study content section
+    Then user see the "Case Study" section and validates the section
+    Then user see and clicks on the "Case Study" speaker icon and listens to the audio
+    Then user see the "Questions for discussion" section and validates the section
+    Then user see and clicks on the "Questions for discussion" speaker icon and listens to the audio
+    Then clicks on the "Reflect on the activity" card and wait for the response
+    Then user will get the student number chips card and user should click on the third student number chip card
+    Then user will get questions with input field and user clicks on the input field and enters this "They listened carefully, asked questions to clarify anything they did not understand, and repeated the key points back to confirm they had understood correctly. When a mistake happened, they accepted it, apologised, and corrected it by following the right instructions. This showed active listening, responsibility, and good communication, which helped avoid further errors and built trust with the team" and clicks on the submit button and repeat this until we ge the feedback screen
+    Then user able to see the score and feedback section
+    Then user clicks on the Collaborate Activities back arrow button 
+    Then user lands on the collaborate activities screen
+    Then user clicks on the collaborate back arrow button and lands on the course content screen 
 
 
 

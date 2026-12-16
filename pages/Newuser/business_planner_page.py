@@ -44,6 +44,19 @@ PLAN_REVIEW_TIMEOUT_MS = 90000
 LTI_FRAME_POLL_STEPS = 20
 
 
+# Scenario tags (lower-cased, without "@") that select this flow.
+BUSINESS_PLANNER_SCENARIO_TAGS = {"business_planner"}
+
+# "the user should be able to see the ..." checks of the course's score and
+# certificate panel. Same markup as the Dev-Think course, whose page object
+# implements them, so they are handed to it (see _performance_page).
+_PERFORMANCE_VIEW_KEYS = {
+    'final score',
+    '"congratulations" section',
+    'certificate eligibility message',
+}
+
+
 class BusinessPlannerPage(BasePage):
 
     # ---------- "the user clicks on the ..." targets ----------
@@ -513,6 +526,24 @@ class BusinessPlannerPage(BasePage):
     @classmethod
     def is_active(cls):
         return cls._active
+
+    @classmethod
+    def owns(cls, context):
+        """True (and the flow activated) when the scenario is tagged @Business_planner.
+
+        The BusinessPlanner scenarios now start by registering a new account
+        instead of 'Given the user is logged into the WSN application', so
+        verify_logged_in() - which used to activate this flow - never runs;
+        the tag is what selects it. Try, Do-LTI and Collaborate override this
+        with their own tags.
+        """
+        scenario = getattr(context, "scenario", None)
+        tags = getattr(scenario, "effective_tags", None) or getattr(scenario, "tags", None) or []
+        if not any(str(tag).lower() in BUSINESS_PLANNER_SCENARIO_TAGS for tag in tags):
+            return False
+        if not cls._active:
+            cls.activate()
+        return True
 
     @classmethod
     def reset_shared_state(cls):
@@ -1423,10 +1454,30 @@ class BusinessPlannerPage(BasePage):
         attach_screenshot(page, "Logged into the WSN application")
         print("Logged into the WSN application")
 
+    def _performance_page(self):
+        """The Dev-Think page object, pointed at this course.
+
+        The performance scenario (score tile, certificate, microcertificate)
+        is the same markup as the Dev-Think course's, so its checks are reused
+        rather than copied; only the course URL it returns to is this one.
+        """
+        from pages.Newuser.think_activity_page import ThinkActivityPage
+        think = ThinkActivityPage.for_page(self.page)
+        if self._course_content_url:
+            think._course_url = self._course_content_url
+        return think
+
+    def _is_performance_check(self, key):
+        from pages.Newuser.think_activity_page import ThinkActivityPage
+        return key in _PERFORMANCE_VIEW_KEYS or key in ThinkActivityPage._PERFORMANCE_ACTIONS
+
     def verify_visible(self, description):
         """Assert one "the user should be able to see the ..." element."""
         key = " ".join(description.strip().lower().split())
         entry = self._VIEW_TARGETS.get(key)
+        if entry is None and self._is_performance_check(key):
+            self._performance_page().verify_visible(description)
+            return
         if entry is None:
             raise ValueError(
                 f"No locator mapped for 'the user should be able to see the {description}' - "
@@ -1487,6 +1538,9 @@ class BusinessPlannerPage(BasePage):
             "course content": [BP.COURSE_CONTENT_HEADING, BP.VALIDATE_BUSINESSPLANNER1_HEADING],
         }
         key = " ".join(destination.strip().lower().split())
+        if key == "performance" and key not in checks:
+            self._performance_page().verify_navigated_to("Performance")
+            return
         locators = checks.get(key)
         if locators is None:
             raise ValueError(f"No navigation check mapped for the '{destination}' page")

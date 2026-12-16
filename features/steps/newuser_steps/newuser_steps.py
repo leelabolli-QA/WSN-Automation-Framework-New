@@ -109,7 +109,7 @@ def click_ordinal_labelled_button(context, ordinal, label):
     from pages.Newuser.try_activity_page import TryActivityPage
     if TryActivityPage.owns(context):
         TryActivityPage.for_page(context.page).click_ordinal_button(label, _ORDINAL_TO_INT[ordinal])
-    elif BusinessPlannerPage.is_active():
+    elif BusinessPlannerPage.owns(context) or BusinessPlannerPage.is_active():
         BusinessPlannerPage.for_page(context.page).click_ordinal_button(label, _ORDINAL_TO_INT[ordinal])
     else:
         _get_page(context).click_ordinal_button(label, _ORDINAL_TO_INT[ordinal])
