@@ -44,6 +44,7 @@ Feature: Student Persona
     Then user clicks on forums card
     Then user validates the my forums header
     Then user clicks on view forum button
+    
   Scenario: Validate Courses and Programs
     Given user is on the home page
     Then user navigates to Programs & Courses page
@@ -124,6 +125,36 @@ Feature: Student Persona
 
     # Validate Join a Batch
     Then user validates the Join a batch section
+
+  
+Scenario: Batch Details validation
+    Given user is on Programs & Courses page
+    Then user validates the In Progress and Completed tabs
+    # Validate In Progress Course
+    When user clicks on the In Progress tab
+    Then user clicks on "JobReady - Employability Skills" course card and navigates to the respective course details card
+    Then user go and clicks on the "View Batch" button and navigates to the batch details screen
+    Then user validates the batch name and course name
+    Then user validates the course timeline section
+    Then user clicks on the genral info tab and validates the general info tab
+    Then user validates the batch activity section and and clicks on the Announcements chat icon and user shouldn't see chat input field at bottom
+    Then user clicks on the browser back button and lands on the batch details screen
+    Then scrolldown the screen and go to the activity section and then clicks on the Community chat icon
+    Then clicks on the chat input field and enter "Hi hello test" and then clicks on the send icon
+    Then user clicks on the browser back button and navigates to the batch details screen 
+    Then user scrolldown the screen
+    Then user validates the Batch Regional Manager section and clicks on the first Regional Manager chat icon and then wait to load chat screen
+    Then clicks on the chat input field and enter "Hi" and then clicks on the send icon
+    Then user validates the Batch Faculty section and clicks on the first faculty chat icon and then wait to load chat screen
+    Then clicks on the chat input field and enter "Hello" and then clicks on the send icon
+    Then clicks on the browser back button and lands on the batch details screen
+    Then scroll down the screen and go to the "Upcoming Activities" section
+    Then user go up and clicks on the Batch members tab and clicks on the Batch members tab
+    Then user clciks on the first student card and validates the respective user profile details
+    Then user goes to the profile information section and clicks on the chat icon 
+    Then user clicks on the input field and enters "Hi, What's the latest updates" and clicks on the send button
+ 
+
 
   # Scenario: Validate Courses & programs
   #   Given user is on the home page
@@ -228,6 +259,8 @@ Feature: Student Persona
   #   Then user validates recommended program card
   #   Then user validates offered by wadhwani foundation header
   #   Then user validates join a batch section
+
+
   Scenario: Messages and discussions validation
     Then user clicks on Accounts menu
     Then user clicks on Messages & Discussions
