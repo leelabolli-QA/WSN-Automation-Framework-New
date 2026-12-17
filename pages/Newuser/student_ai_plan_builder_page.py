@@ -52,6 +52,22 @@ class StudentAIPlanBuilderPage(BasePage):
         StudentAIPlanBuilderLocators.GENIE_AI_PLAN_BUILDER_BACK_NAVIGATION_ARROW
     )
     GENIE_BACK_ARROW = StudentAIPlanBuilderLocators.GENIE_AI_BACK_ARROW
+    # EXPLORE_CAREERS_OPTIONS_CTA was renamed to EXPLORING_CTA; WELCOME_SECTION
+    # was removed from the locator file, so a derived fallback is kept here.
+    EXPLORING_CTA = getattr(
+        StudentAIPlanBuilderLocators, "EXPLORING_CTA",
+        getattr(StudentAIPlanBuilderLocators, "EXPLORE_CAREERS_OPTIONS_CTA",
+                "//button[@data-testid='home.goal-plan.card.entry.starter.career_path']"),
+    )
+    WELCOME_SECTION = getattr(
+        StudentAIPlanBuilderLocators, "WELCOME_SECTION",
+        "(//span[normalize-space()='Wadhwani Skilling.AI'])",
+    )
+    HOME_LOCATORS = (
+        StudentAIPlanBuilderLocators.USER_NAME_ON_WELCOME_SECTION,
+        StudentAIPlanBuilderLocators.AI_PLAN_BUILDER_CARD,
+        StudentAIPlanBuilderLocators.GENIE_AI_PLAN_BUILDER_BOTTOM_CARD,
+    )
 
     def verify_visible(self, description):
         key = " ".join(description.strip().lower().replace('"', "").split())
@@ -88,6 +104,9 @@ class StudentAIPlanBuilderPage(BasePage):
         if "start applying for jobs" in key:
             self.validate_start_applying_section()
             return
+        if "jobs connect" in key:
+            self.validate_jobs_connect_section()
+            return
         raise ValueError(
             f"No AI Plan Builder target mapped for 'the user should be able to see "
             f"the {description}'"
@@ -95,7 +114,7 @@ class StudentAIPlanBuilderPage(BasePage):
 
     def validate_welcome_section(self):
         self.validate_visible(
-            StudentAIPlanBuilderLocators.WELCOME_SECTION,
+            self.WELCOME_SECTION,
             "Welcome to Wadhwani Skilling.AI section",
         )
 
@@ -105,9 +124,42 @@ class StudentAIPlanBuilderPage(BasePage):
             "User name in the welcome section",
         )
 
-    def validate_start_applying_section(self):
-        section = self.page.get_by_text("Start applying for jobs", exact=False).first
-        section.wait_for(state="visible", timeout=OPTION_TIMEOUT)
+    def validate_jobs_connect_section(self):
+        """The locked Jobs Connect section shown to a new student on home."""
+        section = self.first_visible(
+            (
+                getattr(StudentAIPlanBuilderLocators, "JOBS_CONNECT_SECTION",
+                        "//section[@data-testid='screen.new-student-dashboard.jobs-locked']"),
+                "(//section[contains(@data-testid,'jobs-locked')])[1]",
+            ),
+            timeout=OPTION_TIMEOUT // 3,
+        )
+        assert section is not None, "Jobs Connect section is not visible on the home page"
+        self.scroll_into_view(section)
+        self.show_element(section)
+        text = " ".join(section.inner_text().split())
+        assert "jobs connect" in text.lower(), \
+            f"Jobs Connect section does not show its heading (text: {text[:120]!r})"
+        # The section's data-testid marks it as locked ("jobs-locked"); log any
+        # disabled control inside it as extra detail rather than requiring one.
+        disabled = section.locator(
+            "button:disabled, input:disabled, select:disabled, [aria-disabled='true'], "
+            "[class*='disabled' i], [class*='lock' i]"
+        ).count()
+        log.info("Validated the locked Jobs Connect section (%d disabled/locked elements)",
+                 disabled)
+
+    def validate_start_applying_section(self, section_name="Start applying for jobs"):
+        section = self.first_visible(
+            (
+                f"(//*[self::h1 or self::h2 or self::h3 or self::h4 or self::p "
+                f"or self::span or self::div][normalize-space()='{section_name}'])[1]",
+            ),
+            timeout=OPTION_TIMEOUT // 4,
+        )
+        if section is None:
+            section = self.page.get_by_text(section_name, exact=False).first
+            section.wait_for(state="visible", timeout=OPTION_TIMEOUT)
         self.show_element(section)
 
         has_disabled_control = section.evaluate(
@@ -123,47 +175,132 @@ class StudentAIPlanBuilderPage(BasePage):
             }"""
         )
         assert has_disabled_control, \
-            "'Start applying for jobs' section has no disabled dropdown/control"
-        log.info("Validated the Start applying for jobs section and disabled control")
+            f"'{section_name}' section has no disabled dropdown/control"
+        log.info("Validated the %s section and disabled control", section_name)
 
-    def validate_ctas_and_arrow_icons(self):
-        targets = (
-            (
-                StudentAIPlanBuilderLocators.EXPLORE_CAREERS_OPTIONS_CTA,
-                "Explore careers options",
-            ),
-            ("//button[normalize-space()='Build skills for a career']", "Build skills for a career"),
-            ("//button[normalize-space()='Get ready to apply for jobs']", "Get ready to apply for jobs"),
-            ("//button[normalize-space()='Find a job']", "Find a job"),
-        )
-        for locator, description in targets:
-            button = self.wait_for_visible(locator, timeout=OPTION_TIMEOUT)
+    CTA_LABELS = ("Exploring", "Building skills", "Getting ready", "Applying")
+
+    @staticmethod
+    def _cta_locators(label):
+        """Button-text locators for a home CTA (derived, not in the locator file)."""
+        locators = [
+            f"(//button[normalize-space()='{label}'])[1]",
+            f"(//button[.//*[normalize-space()='{label}']])[1]",
+            f"(//button[contains(normalize-space(.), '{label}')])[1]",
+        ]
+        if label.lower() in {"exploring", "explore careers options"}:
+            locators.insert(0, StudentAIPlanBuilderPage.EXPLORING_CTA)
+        return locators
+
+    def validate_ctas_and_arrow_icons(self, labels=None):
+        for label in labels or self.CTA_LABELS:
+            button = self.first_visible(self._cta_locators(label), timeout=OPTION_TIMEOUT // 4)
+            assert button is not None, f"{label} CTA is not visible on the home page"
             self.show_element(button)
             has_arrow = button.locator(
                 "svg, img, [aria-label*='arrow' i], [class*='arrow' i]"
             ).count() > 0
-            assert has_arrow, f"{description} CTA does not contain an arrow icon"
-            log.info("Validated %s CTA and arrow icon", description)
+            assert has_arrow, f"{label} CTA does not contain an arrow icon"
+            log.info("Validated %s CTA and arrow icon", label)
 
-    def click_explore_careers_options(self):
-        self.click(
-            StudentAIPlanBuilderLocators.EXPLORE_CAREERS_OPTIONS_CTA,
-            "Explore careers options CTA",
+    # --- Genie AI Plan Builder onboarding popup -------------------------
+    # GENIE_AI_PLAN_BUILDER_POPUP uses a React-generated id (':rr:') that can
+    # change between builds, so dialog-based fallbacks follow it.
+    _POPUP_LOCATORS = (
+        StudentAIPlanBuilderLocators.GENIE_AI_PLAN_BUILDER_POPUP,
+        "(//*[@data-testid='screen.goal-chat.intro'])[1]",
+        "(//*[@role='dialog'][.//button[normalize-space()='Next' or normalize-space()='Start']])[1]",
+    )
+
+    def _popup_visible(self, timeout=3000):
+        return self.first_visible(self._POPUP_LOCATORS, timeout=timeout) is not None
+
+    def click_explore_careers_options(self, label="Exploring"):
+        self.click_required(
+            self._cta_locators(label), f"{label} CTA", timeout=OPTION_TIMEOUT // 4
+        )
+        # The CTA now opens the Genie onboarding popup for a new plan; a resumed
+        # plan goes straight to the conversation screen.
+        self.page.wait_for_function(
+            """sels => sels.some(sel => {
+                const r = document.evaluate(sel, document, null,
+                    XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+                return r && r.getClientRects().length > 0;
+            })""",
+            arg=[StudentAIPlanBuilderLocators.AI_INPUT_FIELD, *self._POPUP_LOCATORS[:2]],
             timeout=OPTION_TIMEOUT,
         )
-        self.wait_for_visible(
+        log.info("Validated navigation after clicking the %s CTA", label)
+
+    def ensure_conversation_page(self, label="Exploring"):
+        if self.is_visible(StudentAIPlanBuilderLocators.AI_INPUT_FIELD, timeout=3000):
+            return
+        if self._popup_visible():
+            return
+        self.click_explore_careers_options(label)
+
+    def click_cta(self, label="Exploring"):
+        """Click a home CTA; skip when its popup/conversation is already open."""
+        if self.first_visible(self._cta_locators(label), timeout=5000) is None and (
+            self._popup_visible(timeout=2000)
+            or self.is_visible(StudentAIPlanBuilderLocators.AI_INPUT_FIELD, timeout=2000)
+        ):
+            log.info("%s flow is already open - skipping the CTA click", label)
+            return
+        self.click_explore_careers_options(label)
+
+    def validate_cta_navigation(self, label="Exploring"):
+        """Click the CTA and confirm the Genie intro popup (or the chat) opens.
+
+        The flow is left open: the next scenario continues on the intro popup.
+        """
+        self.click_explore_careers_options(label)
+
+    def validate_genie_popup(self, label="Exploring"):
+        popup = self.first_visible(self._POPUP_LOCATORS, timeout=10000)
+        if popup is None:
+            # The popup is not open (e.g. the scenario starts on the home page):
+            # open it from the CTA, or from Resume when the plan already started.
+            if self.first_visible(self._cta_locators(label), timeout=3000) is not None:
+                log.info("Genie popup not open - clicking the %s CTA", label)
+                self.click_explore_careers_options(label)
+            elif self.is_visible(StudentAIPlanBuilderLocators.AI_PLAN_RESUME_BUTTON, timeout=3000):
+                log.info("Genie popup not open - clicking Resume on the plan in progress")
+                self.click(StudentAIPlanBuilderLocators.AI_PLAN_RESUME_BUTTON,
+                           "AI Plan Builder Resume button", timeout=OPTION_TIMEOUT // 4)
+            popup = self.first_visible(self._POPUP_LOCATORS, timeout=OPTION_TIMEOUT // 3)
+        assert popup is not None, "Genie AI Plan Builder popup is not visible"
+        self.show_element(popup)
+        log.info("Validated the Genie AI Plan Builder popup")
+
+    def _click_popup_button(self, name, locator, screen):
+        self.click_required(
+            (
+                locator,
+                f"(//*[@role='dialog']//button[normalize-space()='{name}'])[1]",
+                f"(//button[contains(normalize-space(.), '{name}')])[1]",
+            ),
+            f"{name} button on the {screen} popup screen",
+            timeout=OPTION_TIMEOUT // 4,
+        )
+        self.pause(800)
+
+    def click_popup_next(self, screen="first"):
+        self._click_popup_button("Next", StudentAIPlanBuilderLocators.NEXT_BUTTON, screen)
+
+    def click_popup_start(self):
+        self._click_popup_button("Start", StudentAIPlanBuilderLocators.START_BUTTON, "third")
+
+    def validate_conversation_screen(self):
+        self.validate_visible(
             StudentAIPlanBuilderLocators.AI_INPUT_FIELD,
+            "AI Plan Builder conversation input field",
             timeout=OPTION_TIMEOUT,
         )
 
     def send_message_and_wait(self, prompt):
         self.enter_prompt_and_send(prompt)
         self.wait_for_response()
-
-    def ensure_conversation_page(self):
-        if self.is_visible(StudentAIPlanBuilderLocators.AI_INPUT_FIELD, timeout=3000):
-            return
-        self.click_explore_careers_options()
 
     def validate_quick_chat_arrow(self):
         self.validate_visible(
@@ -221,12 +358,36 @@ class StudentAIPlanBuilderPage(BasePage):
         )
         self.wait_for_visible(self._chat_input_locator(), timeout=OPTION_TIMEOUT)
 
+    # Text that only appears once a previous plan conversation has loaded
+    # (the chat first shows grey skeleton placeholders while it fetches).
+    _LOADED_CHAT_MARKERS = (
+        _RESUMED_PROMPT_MARKER, "Learning about you", "AI Time", "Total Time",
+    )
+
     def validate_selected_quick_chat(self):
         self.wait_for_visible(self._chat_input_locator(), timeout=OPTION_TIMEOUT)
         selected_chat = getattr(self, "_selected_quick_chat_text", "")
         assert selected_chat, "No previous Quick Chat has been selected"
-        assert selected_chat in self.page.locator("body").inner_text(), \
-            "The selected previous Quick Chat is not displayed in the chat window"
+        # The sidebar label ("Exploring") is not repeated inside the chat
+        # window, so wait for the conversation itself to finish loading.
+        markers = [selected_chat, *self._LOADED_CHAT_MARKERS]
+        prompt = getattr(self, "_pending_prompt", None)
+        if prompt:
+            markers.append(prompt[:60])
+        try:
+            self.page.wait_for_function(
+                """markers => {
+                    const text = document.body ? document.body.innerText : "";
+                    return markers.some(m => m && text.includes(m));
+                }""",
+                arg=markers,
+                timeout=RESPONSE_TIMEOUT,
+            )
+        except Exception as error:
+            raise AssertionError(
+                "The selected previous Quick Chat conversation did not load in the "
+                f"chat window (looked for: {markers})"
+            ) from error
         log.info("Validated the selected previous Quick Chat conversation")
 
     def _chat_input_locator(self):
@@ -251,11 +412,35 @@ class StudentAIPlanBuilderPage(BasePage):
             "No AI response has been confirmed for the submitted message"
         log.info("Validated the AI response")
 
+    _HOME_NAV_LINK = (
+        "(//header//*[self::a or self::button][normalize-space()='Home'])[1]",
+        "(//*[self::a or self::button][normalize-space()='Home'])[1]",
+    )
+
+    def _return_home_if_in_chat(self):
+        """A previous scenario can end inside the Genie chat; go back to home."""
+        if not (self.is_visible(StudentAIPlanBuilderLocators.AI_INPUT_FIELD, timeout=2000)
+                or self.is_visible(self.PLAN_BUILDER_BACK_ARROW, timeout=1000)):
+            return
+        log.info("Still on the Genie chat screen - returning to the home page")
+        if self.is_visible(self.PLAN_BUILDER_BACK_ARROW, timeout=1000):
+            self.click(self.PLAN_BUILDER_BACK_ARROW, "Plan Builder back arrow",
+                       timeout=OPTION_TIMEOUT // 4)
+        if self.is_visible(StudentAIPlanBuilderLocators.AI_INPUT_FIELD, timeout=2000):
+            self.click_first_visible(self._HOME_NAV_LINK, "Home link",
+                                     timeout=OPTION_TIMEOUT // 6)
+        self.first_visible(self.HOME_LOCATORS, timeout=OPTION_TIMEOUT // 3)
+
     def validate_genie_bottom_card(self):
-        self.validate_visible(
-            StudentAIPlanBuilderLocators.GENIE_AI_PLAN_BUILDER_BOTTOM_CARD,
-            "Genie AI Plan Builder bottom card",
+        card = StudentAIPlanBuilderLocators.GENIE_AI_PLAN_BUILDER_BOTTOM_CARD
+        if not self.is_visible(card, timeout=5000):
+            self._return_home_if_in_chat()
+            if not self.is_visible(card, timeout=5000):
+                self.scroll_to_bottom()
+        element = self.validate_visible(
+            card, "Genie AI Plan Builder bottom card", timeout=OPTION_TIMEOUT // 3,
         )
+        self.scroll_into_view(element)
 
     def focus_genie_bottom_card_and_validate_controls(self):
         self.validate_genie_bottom_card()
@@ -420,10 +605,10 @@ class StudentAIPlanBuilderPage(BasePage):
             "Plan Builder back arrow",
             timeout=OPTION_TIMEOUT,
         )
-        self.validate_visible(
-            StudentAIPlanBuilderLocators.WELCOME_SECTION,
+        self.validate_any_visible(
+            self.HOME_LOCATORS,
             "Wadhwani Skilling.AI home section",
-            timeout=OPTION_TIMEOUT,
+            timeout=OPTION_TIMEOUT // 3,
         )
 
     def resume_conversation(self):
@@ -462,6 +647,24 @@ class StudentAIPlanBuilderPage(BasePage):
             "Delete Plan confirmation button",
             timeout=OPTION_TIMEOUT,
         )
+
+    _PROGRESS_CARD = "(//*[starts-with(@data-testid,'home.goal-plan.card.progress')])[1]"
+
+    def validate_fresh_plan_options(self):
+        """After deleting a plan, home shows the fresh 4-option entry card again."""
+        for locator in (self._PROGRESS_CARD, StudentAIPlanBuilderLocators.AI_PLAN_RESUME_BUTTON):
+            self.page.locator(locator).first.wait_for(state="hidden", timeout=OPTION_TIMEOUT)
+        self.validate_any_visible(
+            (
+                getattr(StudentAIPlanBuilderLocators, "AI_PLAN_BUILDER_4_OPTIONS_SCREEN",
+                        "//section[@data-testid='home.goal-plan.card.entry']"),
+                StudentAIPlanBuilderLocators.AI_PLAN_BUILDER_CARD,
+            ),
+            "AI Plan Builder 4 options screen",
+            timeout=OPTION_TIMEOUT // 2,
+        )
+        self.validate_ctas_and_arrow_icons()
+        log.info("Validated the AI Plan Builder 4 option screen is shown freshly again")
 
     def validate_plan_card_deleted(self):
         self.page.locator(

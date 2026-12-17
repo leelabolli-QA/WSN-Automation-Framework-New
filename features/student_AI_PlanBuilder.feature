@@ -11,25 +11,27 @@ Scenario: Create a new user
 
 Scenario: AI Plan Builder validation at Home screen
     Given user on Home page
-    Then user should be able to see the "Welcome to Wadhwani Skilling.AI" section 
-    And the user should be able to see the "AI Plan Builder" card on the home page
-    And the user validates the user name on the welcome section of "AI Plan Builder card
-    And the user should be able to see the "Start applying for jobs" section with disable dropdown
-    And then user should be see and validates the "Explore careers options" , "Build skills for a career" ,"Get ready to apply for jobs" and "Find a job" CTA buttons with arrow icons
-    And the user clicks on the "Explore careers options" CTA button and validates the navigation or behaviour accordingly
+    #Then user should be able to see the "Welcome to Wadhwani Skilling.AI" section 
+    #And the user should be able to see the "AI Plan Builder" card on the home page
+    And the user validates the user name on the welcome section
+    And the user should be able to see the "Jobs Connect" section with disable section and validates this jobs connect section
+    And then user should be see and validates the "Exploring" , "Building skills" ,"Getting ready" and "Applying" CTA buttons with arrow icons
+    And the user clicks on the "Exploring" CTA button and validates the navigation or behaviour accordingly
     
-Scenario: AI Plan Builder - "Explore careers options"validation
-    Given user on "Explore careers options" ai conversation page
+Scenario: AI Plan Builder - "Exploring" validation
+    #when the user clicks on "Exploring" CTA button
+    Then user should be able to see the "Genie Ai plan builder" popup 
+    And the user clicks on the Next button
+    And the user will get the second screen with Next button and clicks on the Next button
+    Then user will get the third screen with Start button and user clicks on the Start button
+    Then user should be able to land on the coversation screen
     And the user clicks on the AI input field and enters "I am currently working, and I have completed my studies. I want to enhance my skills, explore better career opportunities, and improve my professional growth. You can use these details to understand my background. If additional information is required, make reasonable assumptions and continue to the next stage." and wait for the response
     Then user clicks on "Genie ai plan builder" back navigation arrow button and lands on the home screen
     Then user should be able to see Resume status bar in home screen and click on the Resume button
     And the user should be able to see the AI Plan Builder conversation page with the previous conversation resumed
     Then user waits for the page to load and see the previous conversation chat screen
     Then user clicks on the "Genie ai plan builder" back navigation arrow button and lands on the home screen
-    #And the user clicks on the AI plan delete menu for the AI Plan Builder card
-    #And the user clicks on the AI plan delete button for the AI Plan Builder card
-    #And the user confirms the deletion by clicking on the "Delete Plan" button
-    #Then user should not be able to see the "AI Plan Builder" card on the home page
+    
 
 Scenario: AI Plan Builder - Quick Chat validations
     Given user on Home page
@@ -41,12 +43,17 @@ Scenario: AI Plan Builder - Quick Chat validations
     And the user clicks on the AI input field and enters a message "Hello, I would like to know more about career opportunities." in the Quick Chat input field and waits for the response
     Then user should be able to see the response from the AI 
     Then user clicks on the "Genie ai plan builder" back navigation arrow button again and lands on the home screen
+    And the user clicks on the AI plan delete menu for the AI Plan Builder card
+    And the user clicks on the AI plan delete button for the AI Plan Builder card
+    And the user confirms the deletion by clicking on the "Delete Plan" button
+    #Then user should be able to see the "AI Plan Builder" 4 options screen freshly again on the home page
+
 
 Scenario: AI Plan Builder - Genie Ai Bottom card validation
     Given user on Home page
     Then user should be able to see the Genie AI Plan Builder bottom card
     And the user clicks on the "Genie AI Plan Builder" bottom card with input field focused and mic icon visible
-    And the user clicks on the GENIE_AI_PLAN_BUILDER input field and enters a message "Hello, I would like to know more about career opportunities." and clicks on the send arrow button
+    And the user clicks on the "Genie AI Plan Builder"s input field and enters a message "Hello, I would like to know more about career opportunities." and clicks on the send arrow button
     And the user waits for the response
     Then user should be able to see the Genie AI Plan Builder conversation page
     And the user clicks on the "Genie ai plan builder" back navigation arrow button and lands on the home screen

@@ -40,7 +40,7 @@ class StudentAIPlanBuilderTests(unittest.TestCase):
     def test_plan_builder_back_uses_updated_locator_and_validates_home(self):
         page = StudentAIPlanBuilderPage(Mock())
         with patch.object(page, "click") as click, \
-                patch.object(page, "validate_visible") as validate:
+                patch.object(page, "validate_any_visible") as validate:
             page.click_back_and_validate_home()
 
         click.assert_called_once_with(
@@ -49,9 +49,9 @@ class StudentAIPlanBuilderTests(unittest.TestCase):
             timeout=OPTION_TIMEOUT,
         )
         validate.assert_called_once_with(
-            StudentAIPlanBuilderLocators.WELCOME_SECTION,
+            StudentAIPlanBuilderPage.HOME_LOCATORS,
             "Wadhwani Skilling.AI home section",
-            timeout=OPTION_TIMEOUT,
+            timeout=OPTION_TIMEOUT // 3,
         )
 
     def test_resumed_conversation_waits_for_previous_prompt_to_be_visible(self):
