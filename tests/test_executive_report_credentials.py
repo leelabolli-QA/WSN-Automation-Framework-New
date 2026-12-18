@@ -12,14 +12,14 @@ from utils.executive_report import generate_executive_dashboard, mask_username
 
 
 class ExecutiveReportCredentialTests(unittest.TestCase):
-    def _write_result(self, directory, name, role, environment, account=None):
+    def _write_result(self, directory, name, role, environment, account=None, feature=None):
         result = {
             "name": name,
             "status": "passed",
             "labels": [
                 {"name": "persona_role", "value": role},
                 {"name": "environment", "value": environment},
-            ],
+            ] + ([{"name": "feature", "value": feature}] if feature else []),
             "steps": [],
         }
         if account:
@@ -124,6 +124,43 @@ class ExecutiveReportCredentialTests(unittest.TestCase):
                 self.assertIn(masked_email, report)
             self.assertNotIn("configured.student@example.test", report)
 
+    def test_credentials_table_lists_each_feature_separately(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            results = root / "results"
+            results.mkdir()
+            self._write_result(results, "persona-1", "Student", "dev",
+                               feature="Student Persona")
+            self._write_result(results, "persona-2", "Student", "dev",
+                               feature="Student Persona")
+            self._write_result(results, "plan", "Student", "dev",
+                               mask_username("new.one@example.test"),
+                               feature="AI Plan Builder validation")
+            self._write_result(results, "hps", "Student", "dev",
+                               mask_username("new.two@example.test"),
+                               feature="HPS validation")
+            output = root / "reports" / "combined.html"
+
+            with patch(
+                "config.env_config.get_persona_credentials",
+                return_value=("configured.student@example.test", "password"),
+            ):
+                generate_executive_dashboard(
+                    results, output, persona="combined", extra_meta={"env": "dev"},
+                )
+
+            report = output.read_text(encoding="utf-8")
+            section = report.split("3 · Credentials Used", 1)[1].split("</table>", 1)[0]
+            self.assertIn("<th>Feature</th>", section)
+            self.assertEqual(section.count("<tr><td>Development</td>"), 3)
+            for feature, account in (
+                ("Student Persona", mask_username("configured.student@example.test")),
+                ("AI Plan Builder validation", mask_username("new.one@example.test")),
+                ("HPS validation", mask_username("new.two@example.test")),
+            ):
+                self.assertIn(f"<td>{feature}</td><td>{account}</td>", section)
+            self.assertNotIn("configured.student@example.test", report)
+
     def test_matrix_credential_check_uses_student_test_username_fallback(self):
         import run_tests
 
@@ -163,3 +200,32 @@ class ExecutiveReportCredentialTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DynamicLabelReachesResultTest(unittest.TestCase):
+    """allure-behave ignores allure.dynamic.label; our plugin must add it."""
+
+    def test_dynamic_label_is_written_to_the_running_test(self):
+        import allure
+        import allure_commons
+        from allure_commons.model2 import TestResult
+        from allure_commons.reporter import AllureReporter
+        from utils.allure_labels import register_dynamic_labels
+
+        class _FakeListener:
+            def __init__(self):
+                self.logger = AllureReporter()
+
+        listener = _FakeListener()
+        test = TestResult(uuid="t1")
+        listener.logger.schedule_test("t1", test)
+        allure_commons.plugin_manager.register(listener)
+        try:
+            register_dynamic_labels()
+            allure.dynamic.label("test_account", "w***9@yopmail.com")
+            allure.dynamic.label("test_account", "w***9@yopmail.com")
+        finally:
+            allure_commons.plugin_manager.unregister(listener)
+
+        values = [l.value for l in test.labels if l.name == "test_account"]
+        self.assertEqual(values, ["w***9@yopmail.com"])

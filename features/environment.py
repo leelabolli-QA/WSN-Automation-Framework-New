@@ -261,6 +261,59 @@ def _student_go_home(context):
     _re_login(context)
 
 
+LOGOUT_MENU_ITEM = (
+    "(//div[contains(@class,'ant-dropdown') and not(contains(@class,'ant-dropdown-hidden'))]"
+    "//*[self::p or self::h1 or self::span or self::a or self::button][normalize-space()='Logout'])[last()]"
+)
+LOGOUT_FALLBACK_ITEM = (
+    "(//*[self::p or self::h1 or self::span or self::a or self::button]"
+    "[normalize-space()='Logout' or normalize-space()='Log out'])[last()]"
+)
+
+
+def _is_logged_out(context):
+    page = _page(context)
+    url = page.current_url().lower()
+    if any(marker in url for marker in LOGGED_OUT_URL_MARKERS):
+        return True
+    return page.is_visible(LoginLocators.GET_STARTED_BUTTON, timeout=1500)
+
+
+def _logout(context):
+    """Log out at the end of the run (one run = one feature in a matrix run).
+
+    Best effort: a feature may already have logged out on its own (the CA
+    feature ends with a logout step), and a logout problem must never turn a
+    passed run into a failed one - it is only logged.
+    """
+    if _page_is_dead(context):
+        return
+    page = _page(context)
+    try:
+        page.press_escape()
+        page.close_extra_tabs()
+        if _is_logged_out(context):
+            log.info("Already logged out at the end of the run")
+            return
+        if not page.is_visible(ACCOUNTS_MENU, timeout=3000):
+            # Leave whatever sub-view the last scenario ended on.
+            from pages.student_persona.student_persona_page import StudentPersonaPage
+            StudentPersonaPage(context.page).open_dashboard()
+            _dismiss_personalize_popup(context)
+        page.click(ACCOUNTS_MENU, "Accounts menu", timeout=10000, force=True)
+        if not page.click_first_visible([LOGOUT_MENU_ITEM, LOGOUT_FALLBACK_ITEM],
+                                        "Logout", timeout=5000):
+            log.warning("Logout option not found - the browser is closed without logging out")
+            return
+        context.page.wait_for_function(
+            "markers => markers.some(m => window.location.href.toLowerCase().includes(m))",
+            arg=list(LOGGED_OUT_URL_MARKERS), timeout=15000)
+        log.info("Logged out at the end of the run (persona=%s)",
+                 getattr(context, "persona", ""))
+    except Exception as error:
+        log.warning("Logout at the end of the run did not complete: %s", error)
+
+
 def _other_persona_go_home(context):
     """Home reset + re-login recovery for the faculty/RM-style personas."""
     page = _page(context)
@@ -282,6 +335,10 @@ def _other_persona_go_home(context):
 # ----------------------------------------------------------------------------
 def before_all(context):
     """Launch the browser and log in once for the whole run."""
+    # allure-behave drops allure.dynamic.label; this makes the per-feature
+    # test_account label (entered email) reach the results files.
+    from utils.allure_labels import register_dynamic_labels
+    register_dynamic_labels()
     context.persona = Config.get_persona()
     context.skip_shared_login = _is_newuser_only_run(context)
     context.student_ca_newuser_run = _is_student_ca_newuser_run(context)
@@ -395,7 +452,8 @@ def after_scenario(context, scenario):
 
 
 def after_all(context):
-    """Close the browser once every scenario has run."""
+    """Log out, then close the browser once every scenario has run."""
+    _logout(context)
     for closer in ("context", "browser", "playwright"):
         target = getattr(context, closer, None)
         if target is None:

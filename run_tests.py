@@ -774,6 +774,21 @@ def feature_paths_for(env_name, persona, selected_student_features=None):
     return [feature_for(env_name, persona)]
 
 
+def feature_runs_for(env_name, persona, selected_student_features=None):
+    """Feature groups for one (environment, persona) pair.
+
+    Each group is one behave process, i.e. one browser session: log in at the
+    start (before_all) and log out at the end (after_all). Selected student
+    features each get their own session, so every feature starts from a fresh
+    login with its own account (configured or newly registered) instead of
+    sharing whichever account the first feature logged in with.
+    """
+    paths = feature_paths_for(env_name, persona, selected_student_features)
+    if persona == "student" and selected_student_features:
+        return [[path] for path in paths]
+    return [paths]
+
+
 def resolve_student_features(project_root, feature_names):
     """Resolve selected student feature names, keeping them inside features/."""
     features_dir = (Path(project_root) / "features").resolve()
@@ -933,17 +948,25 @@ def run_full_matrix(personas=None, envs=None, trace_on=False, headless=False,
                 matrix.append((env_name, persona, "skipped"))
                 continue
 
-            feature_paths = feature_paths_for(
+            feature_runs = feature_runs_for(
                 env_name, persona, selected_student_features
             )
-            run_results_dir = project_root / "reports" / f"allure-results-{env_name}-{persona}"
-            if run_results_dir.exists():
-                shutil.rmtree(run_results_dir)
-            run_results_dir.mkdir(parents=True, exist_ok=True)
+            per_feature = len(feature_runs) > 1 or bool(
+                persona == "student" and selected_student_features
+            )
+            for feature_paths in feature_runs:
+                run_name = persona
+                if per_feature:
+                    run_name = f"{persona}-{Path(feature_paths[0]).stem}"
+                run_results_dir = project_root / "reports" / f"allure-results-{env_name}-{run_name}"
+                if run_results_dir.exists():
+                    shutil.rmtree(run_results_dir)
+                run_results_dir.mkdir(parents=True, exist_ok=True)
 
-            code = _run_behave_once(feature_paths, persona, env_name, run_results_dir, trace_on, headless)
-            _merge_run_into_combined(run_results_dir, combined_results_dir, env_name, persona)
-            matrix.append((env_name, persona, "passed" if code == 0 else "failed"))
+                code = _run_behave_once(feature_paths, persona, env_name, run_results_dir, trace_on, headless)
+                _merge_run_into_combined(run_results_dir, combined_results_dir, env_name, persona)
+                label = f"{persona} ({Path(feature_paths[0]).name})" if per_feature else persona
+                matrix.append((env_name, label, "passed" if code == 0 else "failed"))
 
     # ---- One combined report for the whole matrix ----
     try:
@@ -995,7 +1018,7 @@ def run_full_matrix(personas=None, envs=None, trace_on=False, headless=False,
 
     print("\n================ MATRIX SUMMARY ================")
     for env_name, persona, status in matrix:
-        print(f"  [{env_name:<5}] {persona:<16} -> {status.upper()}")
+        print(f"  [{env_name:<5}] {persona:<45} -> {status.upper()}")
     print("===============================================")
 
     ran = [m for m in matrix if m[2] != "skipped"]

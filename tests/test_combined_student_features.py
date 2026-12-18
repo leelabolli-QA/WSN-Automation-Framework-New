@@ -71,6 +71,53 @@ class CombinedStudentFeatureTests(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertEqual(command[3:5], feature_paths)
 
+    def test_each_selected_student_feature_is_its_own_run(self):
+        selected = [
+            str((self.features_dir / "student_HPS.feature").resolve()),
+            str((self.features_dir / "student_CA.feature").resolve()),
+        ]
+        self.assertEqual(
+            run_tests.feature_runs_for("dev", "student", selected),
+            [[selected[0]], [selected[1]]],
+        )
+        self.assertEqual(
+            run_tests.feature_runs_for("dev", "faculty", selected),
+            [["features/faculty_all.feature"]],
+        )
+        self.assertEqual(
+            run_tests.feature_runs_for("dev", "student"),
+            [["features/student.feature"]],
+        )
+
+    def test_matrix_runs_behave_once_per_selected_student_feature(self):
+        calls = []
+
+        def fake_run_once(feature_paths, persona, env_name, results_dir, *args):
+            calls.append((list(feature_paths), persona, Path(results_dir).name))
+            return 0
+
+        with patch.object(run_tests, "__file__", str(self.project_root / "run_tests.py")), \
+                patch.object(run_tests, "_ensure_dotenv_loaded"), \
+                patch.object(run_tests, "has_credentials", return_value=True), \
+                patch.object(run_tests, "_run_behave_once", side_effect=fake_run_once), \
+                patch.object(run_tests, "find_allure_executable", side_effect=FileNotFoundError), \
+                patch.object(run_tests, "create_chart"), \
+                patch.object(run_tests.webbrowser, "open", return_value=True):
+            result = run_tests.run_full_matrix(
+                personas=["faculty", "student"], envs=["dev"],
+                student_features=["student_HPS.feature", "student_CA.feature"],
+            )
+
+        self.assertEqual(result, 0)
+        self.assertEqual(
+            [(len(paths), persona, name) for paths, persona, name in calls],
+            [
+                (1, "faculty", "allure-results-dev-faculty"),
+                (1, "student", "allure-results-dev-student-student_HPS"),
+                (1, "student", "allure-results-dev-student-student_CA"),
+            ],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

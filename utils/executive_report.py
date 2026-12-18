@@ -416,10 +416,13 @@ def gather_credentials(
     default_env = (
         extra_meta.get("env") or os.getenv("ENV") or ENV
     ).strip().lower()
+    # One row per feature: in a matrix run every selected feature logs in on its
+    # own (configured account, or an account registered during that feature).
     role_env_accounts = {
         (
             scenario["role"],
             (scenario.get("env") or default_env).strip().lower(),
+            (scenario.get("feature") or "").strip(),
             scenario.get("account", ""),
         )
         for scenario in scenarios
@@ -429,11 +432,14 @@ def gather_credentials(
     if persona:
         # Single-persona run: trust the persona explicitly.
         pretty = {v: k for k, v in role_to_key.items()}.get(persona.lower())
-        if pretty:
-            role_env_accounts.add((pretty, default_env, ""))
+        if pretty and not any(
+            role == pretty and environment == default_env
+            for role, environment, _, _ in role_env_accounts
+        ):
+            role_env_accounts.add((pretty, default_env, "", ""))
 
     rows = []
-    for role, environment, used_account in sorted(role_env_accounts):
+    for role, environment, feature, used_account in sorted(role_env_accounts):
         key = role_to_key.get(role)
         if used_account:
             username, password = used_account, ""
@@ -445,6 +451,7 @@ def gather_credentials(
             account_label = "Configured test account" if username else "Not configured"
         rows.append({
             "role": role,
+            "feature": feature or "—",
             "environment": env_pretty(environment),
             "username": (
                 username if used_account else mask_username(username) if username else "—"
@@ -768,10 +775,11 @@ def generate_executive_dashboard(results_dir, output_html, persona=None, extra_m
 
     cred_rows = "".join(
         f"<tr><td>{esc(r['environment'])}</td><td>{esc(r['role'])}</td>"
+        f"<td>{esc(r['feature'])}</td>"
         f"<td>{esc(r['username'])}</td><td>{esc(r['password'])}</td>"
         f"<td>{esc(r['account'])}</td></tr>"
         for r in creds
-    ) or "<tr><td colspan='5' class='muted'>No credentials resolved.</td></tr>"
+    ) or "<tr><td colspan='6' class='muted'>No credentials resolved.</td></tr>"
 
     # Module coverage table — module name is clickable to filter the Detailed
     # Test Execution table down to that module/feature.
@@ -1091,8 +1099,8 @@ def generate_executive_dashboard(results_dir, output_html, persona=None, extra_m
 
   <section>
     <h2>3 · Credentials Used</h2>
-    <p class="desc">Test accounts used by each role and environment. Usernames are masked and passwords are never rendered.</p>
-    <table><thead><tr><th>Environment</th><th>User Role</th><th>Username (masked)</th><th>Password</th><th>Account</th></tr></thead>
+    <p class="desc">Test accounts used by each role, environment and feature (each feature logs in and out on its own). Usernames are masked and passwords are never rendered.</p>
+    <table><thead><tr><th>Environment</th><th>User Role</th><th>Feature</th><th>Username (masked)</th><th>Password</th><th>Account</th></tr></thead>
     <tbody>{cred_rows}</tbody></table>
   </section>
 
