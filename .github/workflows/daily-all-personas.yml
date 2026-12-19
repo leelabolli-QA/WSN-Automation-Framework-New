@@ -77,7 +77,7 @@ jobs:
 
       - name: Install Allure CLI
         run: |
-          ALLURE_VERSION=2.29.0
+          ALLURE_VERSION=2.36.0
           wget -q "https://github.com/allure-framework/allure2/releases/download/${ALLURE_VERSION}/allure-${ALLURE_VERSION}.zip"
           unzip -q "allure-${ALLURE_VERSION}.zip"
           sudo mv "allure-${ALLURE_VERSION}" /opt/allure
