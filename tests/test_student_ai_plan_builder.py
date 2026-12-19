@@ -96,7 +96,9 @@ class StudentAIPlanBuilderTests(unittest.TestCase):
             text=True,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("0 undefined", result.stdout)
+        # Behave 1.2.6 prints "0 undefined"; 1.3 omits zero counts.
+        self.assertNotRegex(result.stdout, r"\b[1-9]\d* undefined")
+        self.assertNotIn("UNDEFINED STEPS", result.stdout)
         self.assertIn("student_ai_plan_builder_steps.py", result.stdout)
 
 

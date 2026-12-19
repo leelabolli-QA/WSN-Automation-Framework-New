@@ -1,12 +1,12 @@
 # Test execution
 playwright==1.66.1
-behave==1.2.6
+behave==1.3.3
 python-dotenv==1.2.4
 PyYAML==6.0.5
 
 # Allure reporting (allure-behave and allure-python-commons must stay in step)
-allure-behave==2.13.5
-allure-python-commons==2.13.5
+allure-behave==2.15.3
+allure-python-commons==2.15.3
 
 # Behave HTML report (-f behave_html_formatter:HTMLFormatter in run-report.ps1)
 behave-html-formatter==0.9.10

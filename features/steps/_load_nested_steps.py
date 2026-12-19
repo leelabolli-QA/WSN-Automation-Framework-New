@@ -15,6 +15,13 @@ import sys
 
 _STEPS_ROOT = os.path.dirname(os.path.abspath(__file__))
 
+# Behave 1.3 matches step text case-sensitively; 1.2.6 ignored case, and the
+# feature files rely on that (e.g. "Genie Ai plan builder" vs a step written
+# as "Genie ai plan builder"). Keep 1.2.6 matching. This must run before any
+# step decorator, which this module (first in load order) guarantees.
+from behave.matchers import ParseMatcher as _ParseMatcher
+_ParseMatcher.CASE_SENSITIVE = False
+
 
 def _load_step_module(path, module_name):
     spec = importlib.util.spec_from_file_location(module_name, path)

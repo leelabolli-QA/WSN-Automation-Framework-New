@@ -308,7 +308,7 @@ Scenario:User validates Dev-Think LTI course,completes Think activities and asse
 
     @think_lti
     Scenario: Course Overview Validation
-        And the user should be able to validate the course duration as "2 hours"
+        Then the user should be able to validate the course duration as "2 hours"
         And the user should be able to validate the course language as "English"
         And the user should be able to validate the course image
         And the user should be able to validate the "About this course" heading
